@@ -1,6 +1,6 @@
 # Kredsløb
 
-Et stiliseret 3D-flipperspil med tre baner (Rummet, Månen og Mars) til Android i højformat, lavet i Godot 4.4 og GDScript. Helt offline, uden reklamer og konti.
+Et stiliseret 3D-flipperspil med seks baner: Rummet, Månen, Mars, Neonbyen, Skoven og Maskinen til Android i højformat, lavet i Godot 4.4 og GDScript. Helt offline, uden reklamer og konti.
 
 Af Marc Sonne Dahl, bygget sammen med Claude.
 
@@ -38,6 +38,7 @@ En app kan kun opdateres med en APK, der er signeret med samme nøgle som den in
 | `game/scripts/tables.gd` | Banernes navne, farver og missioner. |
 | `game/scripts/main.gd` | Regler, missioner, touch og menuer. |
 | `game/scripts/table_view.gd` | Alt det, man ser på banen. |
+| `game/scripts/arena/` | Neonbyen, Skoven og Maskinen: ekstra fysik og én regelfil pr. bane. |
 | `game/scripts/sfx.gd` | Lyd og vibration. |
 | `game/tests/` | Automatiske tests og en bot, der spiller hele spil. |
 | `tools/` | Python-scripts, der laver bane, 3D-modeller, banekunst og lyde. |
@@ -47,7 +48,7 @@ Fysikken er skrevet til spillet og bruger ikke Godots indbyggede. Den regner i f
 ### Ændr banen
 
 `tools/layout.py` er kilden til både kollisioner og 3D-modeller, så de altid passer sammen.
-Hver bane har sin egen mappe i `game/assets/`. En ny bane kræver en variant i `layout.py`, `meshes.py` og `art_themes.py` samt en post i `tables.gd`.
+Hver bane har sin egen mappe i `game/assets/`. Rummet, Månen og Mars laves af `layout.py`, `meshes.py` og `art_themes.py`. Neonbyen, Skoven og Maskinen laves af `arena.py`, og deres spilleregler ligger i `game/scripts/arena/`. Alle baner har en post i `tables.gd`.
 
 ```
 pip install numpy scipy shapely mapbox_earcut cairosvg pillow
@@ -60,11 +61,14 @@ tools/build.sh moon mars    # kun nogle af dem
 ```
 GODOT=/sti/til/godot game/tests/run.sh
 TABLE=mars GAMES=5 GODOT=/sti/til/godot game/tests/run.sh play
+TABLE=neon GAMES=30 GODOT=/sti/til/godot game/tests/run.sh balance
 ```
+
+`balance` lader en bot spille hele spil og måler, hvor længe de varer. Brug den til at holde banerne lige svære. Hullet mellem flipperne styres af `FL` i `layout.py` og `arena.py`.
 
 ## Kendte begrænsninger
 
-- Kun afprøvet på en Google Pixel 9 Pro. APK'en er til 64-bit ARM.
+- Afprøvet på Google Pixel 9 Pro, Google Pixel 11 Pro og Samsung Galaxy Tab 10+ (version 0.5). APK'en er til 64-bit ARM.
 - Der er ingen baggrundsmusik og intet valg af grafikkvalitet.
 
 ## Skrifttyper

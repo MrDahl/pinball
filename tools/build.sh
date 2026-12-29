@@ -1,5 +1,11 @@
 #!/bin/bash
 # Rebuilds every table: collision layout, 3D models, artwork and sounds.
-set -e; cd "$(dirname "$0")"; mkdir -p ../game/assets/{common,space,moon,mars}
-for t in ${@:-space moon mars}; do echo "== $t"; TABLE=$t python3 layout.py; TABLE=$t python3 meshes.py >/dev/null; TABLE=$t python3 art.py; done
+set -e; cd "$(dirname "$0")"; mkdir -p ../game/assets/{common,space,moon,mars,neon,forest,machine}
+for t in ${@:-space moon mars neon forest machine}; do
+  echo "== $t"; export TABLE=$t
+  case $t in
+    neon|forest|machine) python3 arena.py >/dev/null;;
+    *) python3 layout.py; python3 meshes.py >/dev/null; python3 art.py;;
+  esac
+done
 python3 audio.py

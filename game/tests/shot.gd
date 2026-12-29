@@ -6,7 +6,7 @@ func snap(s): root.get_texture().get_image().save_png("/tmp/%s_%s.png" % [t,s])
 func _process(_d):
 	n += 1
 	if n == 2:
-		for i in 3: if Tables.ALL[i].id == t: m.set_table(i)
+		for i in Tables.ALL.size(): if Tables.ALL[i].id == t: m.set_table(i)
 		m.sfx.sound = false; m._menu()
 	if n == 14: snap("menu"); m._new_game()
 	if n == 18:

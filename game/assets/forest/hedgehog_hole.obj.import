@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://b16r2l7mc30lb"
+path="res://.godot/imported/hedgehog_hole.obj-4f557267271008f03362807e7f0bfcca.mesh"
+
+[deps]
+
+files=["res://.godot/imported/hedgehog_hole.obj-4f557267271008f03362807e7f0bfcca.mesh"]
+
+source_file="res://assets/forest/hedgehog_hole.obj"
+dest_files=["res://.godot/imported/hedgehog_hole.obj-4f557267271008f03362807e7f0bfcca.mesh", "res://.godot/imported/hedgehog_hole.obj-4f557267271008f03362807e7f0bfcca.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

@@ -20,6 +20,7 @@ const LAUNCH_MIN := 22.4
 const LAUNCH_MAX := 26.5
 const PTS := {bump=100, mini=150, sling=25, target=250, lane=100, orbit=750, ramp=1000, bank=2500, jackpot=25000, inlane=50, outlane=500, core=500, drop=300, drops=5000, hole=1500, spin=50, star=100, stars=5000, toy=500, toy_done=7500}
 const EXTRA_BALL_AT := 150000
+const MAX_EXTRA := 3
 const BALL_SAVE := 15.0
 const COMBO_T := 5.0
 const TEMPO := [0.95, 1.08, 1.2]   # overall tempo (calm, normal, fast); does not change balance

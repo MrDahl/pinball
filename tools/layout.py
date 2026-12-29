@@ -21,7 +21,7 @@ opening=opening.buffer(.07,quad_segs=8).buffer(-.14,quad_segs=8).buffer(.07,quad
 frame=box(-9,-7,9,23.5).difference(opening)
 if frame.geom_type!='Polygon': frame=max(frame.geoms,key=lambda g:g.area)
 # flippers
-PIV=(-2.5,18.0); REST=28; UP=-29; FL=1.79
+PIV=(-2.5,18.0); REST=28; UP=-29; FL={'moon':1.76,'mars':1.77}.get(TID,1.79)     # flipper length sets the size of the gap, tuned with tests/balance.gd
 d=(math.cos(math.radians(REST)),math.sin(math.radians(REST))); n=(d[1],-d[0])
 g1=(PIV[0]-d[0]*.16+n[0]*.13, PIV[1]-d[1]*.16+n[1]*.13)
 g0=(-3.92,g1[1]-(g1[0]+3.92)*math.tan(math.radians(32)))

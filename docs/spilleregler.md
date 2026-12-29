@@ -22,7 +22,7 @@ Den aktive mission står under pointtallet. Hver mission giver 10.000 point gang
 | Turbine | Drej snurrerne 25 gange |
 | Solstorm | Alt giver tredobbelt i 30 sekunder |
 
-- Fire missioner giver en ekstra kugle. Alle ni giver 100.000 point (gange multiplikatoren) og endnu en kugle.
+- Fire missioner giver en ekstra kugle. Alle ni giver 100.000 point (gange multiplikatoren) og endnu en kugle. Der er højst tre ekstra kugler pr. spil på alle baner.
 - For hver anden mission stiger du i rang, fra Raketlærling til Galaksemester.
 - Det violette mål til venstre skifter til en anden mission.
 
@@ -57,7 +57,36 @@ Rampe, kredsløb og ormehul lige efter hinanden giver combo: det andet skud tæl
 
 Lander og UFO giver 500 point pr. slag og er tilbage efter 14 sekunder.
 
-## Særlige funktioner
+## Neonbyen
+
+Riv muren ned, klods for klods.
+
+- Hver klods giver 60 point. Klodser i træk uden at røre flipperne giver op til seks gange så meget.
+- Hvide klodser giver skiftevis ildkugle, dobbelt point, kugleredning og multikugle.
+- Fire flippere: siderne styrer både de nederste og de øverste.
+- Neonrørene i siderne sender kuglen om bag muren. Skiven i midten skifter omdrejning hver gang.
+- N-E-O-N giver multikugle. En væltet mur giver 6.000 point, og en ny rejser sig.
+
+## Skoven
+
+Gå gennem årets fire årstider.
+
+- Find seks ting på jorden og fire dyr, så skifter årstiden: 12.000 point og højere multiplikator.
+- Floden fører kuglen mod søen, og frøen spytter den op igen. Tre frøspring giver multikugle.
+- Om efteråret blæser det. Om vinteren er vandet frosset til is.
+- Et helt år giver 40.000 point og en ekstra kugle.
+
+## Maskinen
+
+Slå Vogteren.
+
+- Bryd de tre panserplader, og ram robotten i kæben, til den bryder sammen: 35.000 point og multikugle.
+- Panseret bliver repareret efter 30 sekunder, og hver ny model tåler mere.
+- Magneten i midten griber kuglen og skyder den op mod robotten.
+- Samlebåndene skifter retning hvert tiende sekund.
+- Ram begge generatorer, så stopper lasere og næver i 14 sekunder.
+
+## Særlige funktioner på Rummet, Månen og Mars
 
 - **Multiplikator:** tænd de tre topbaner. Flipperne flytter lysene. Højst ×6.
 - **Multikugle:** ram de tre gule mål, og skyd rampen. Ram derefter det røde mål for jackpot.

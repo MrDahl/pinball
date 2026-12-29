@@ -21,4 +21,8 @@ const ALL := [
 	 toy="UFO'en", missions=[
 		[BUMP,"Kontakt","Ram bumperne",15],[DROP,"Invasion","Ram rumvæsnerne",3],[TOY,"UFO-jagt","Skyd UFO'en ned",3],[RAMP,"Flugtvej","Skyd rampen",2],
 		[STAR,"Krystaljagt","Saml krystallerne",5],[HOLE,"Rumvæsnernes tunnel","Rejs gennem tunnelen",2],[ORBIT,"Marsbaner","Skyd begge grønne baner",2],[BANK,"Laserkanon","Ram de tre gule mål",3],[STORM,"Støvstorm","",30]]},
+	# --- arena tables: own outline, own physics elements and own rules
+	{id="neon", name="Neonbyen", tag="Riv muren ned", bg="0b0920", ambient="8a7cff", sun="dfe0ff", lamp_off="221a4e", storm_col="ffe14d", rules="res://scripts/arena/neon_rules.gd", missions=[[BUMP,"","",1]]},
+	{id="forest", name="Skoven", tag="Et år på en bane", bg="1d3323", ambient="cfe6c8", sun="fff4d8", lamp_off="3f5f38", storm_col="ffe14d", rules="res://scripts/arena/forest_rules.gd", missions=[[BUMP,"","",1]]},
+	{id="machine", name="Maskinen", tag="Slå Vogteren", bg="15171c", ambient="aab6cc", sun="ffeedd", lamp_off="2a2e37", storm_col="ffc23d", rules="res://scripts/arena/machine_rules.gd", missions=[[BUMP,"","",1]]},
 ]

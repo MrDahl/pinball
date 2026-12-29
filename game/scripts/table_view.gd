@@ -7,7 +7,7 @@ var L: Dictionary; var lamps := {}; var flips: Array[Node3D] = []; var caps: Arr
 var slings: Array = []; var tgts: Array = []; var plunger: Node3D; var spring: Node3D
 var balls: Array = []; var halo: Texture2D; var kick := {}; var clock := 0.0; var bursts: Array = []; var bi := 0; var hot_bumpers := false; var hot_holes := false
 var drops: Array = []; var swirls: Array = []; var plates: Array = []; var cpost: Node3D
-var painted: StandardMaterial3D
+var painted: StandardMaterial3D; var floor_node: MeshInstance3D
 func mi(n: String, mat: Material, p := Vector3.ZERO, par: Node = self, shadow := true) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.mesh = load((COM if n.begins_with("i_") else A)+n+".obj"); m.material_override = mat; m.position = p
 	if not shadow: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -27,7 +27,11 @@ func build(lay: Dictionary, theme: Dictionary) -> void:
 	var metal: StandardMaterial3D = painted.duplicate(); metal.metallic = .75; metal.roughness = .28
 	var floor_m := StandardMaterial3D.new(); floor_m.albedo_texture = load(A+"playfield.png"); floor_m.roughness = .42; floor_m.metallic_specular = .3; floor_m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var fl := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(10,21); fl.mesh = pm; fl.material_override = floor_m; fl.position = Vector3(0,0,10.5); add_child(fl)
-	mi("table",painted); mi("ramp",two); mi("gate",metal)
+	floor_node = fl; mi("table",painted); mi("gate",metal); _elements(two)
+	_shared(metal)
+## The parts that only the three space tables have.
+func _elements(two: StandardMaterial3D) -> void:
+	mi("ramp",two)
 	for i in 2:
 		var n := "slingL" if i==0 else "slingR"; var g := glowmat(Color(T.sling)); mi(n,painted); mi(n+"_glow",g,Vector3.ZERO,self,false); slings.append(g)
 	for i in L.targets.size():
@@ -45,8 +49,15 @@ func build(lay: Dictionary, theme: Dictionary) -> void:
 		var hh := halomat(Color(T.swirl)); quad(2.4,hh,Vector3(h[0],.07,h[1])); swirls.append([quad(.74,sm0,Vector3(h[0],.03,h[1])),hh])
 	for s in L.spinners: plates.append(mi("spinner",painted,Vector3(s[0],.34,s[1])))
 	cpost = mi("cpost",painted,Vector3(L.cpost[0],-.6,L.cpost[1])); mi("cpost_rim",painted,Vector3(L.cpost[0],0,L.cpost[1]),self,false)
+	if T.id != "space": mi("props",painted)
+	if L.toy.has("kind"):
+		toy = Node3D.new(); add_child(toy); mi("toy",painted,Vector3.ZERO,toy); toy_glow = glowmat(Color("ff9a3c") if L.toy.kind=="lander" else Color("c4f04a")); mi("toy_glow",toy_glow,Vector3.ZERO,toy,false)
+		if L.toy.kind == "lander": flag = mi("flag",painted,Vector3(L.cx+.72,0,12.75)); flag.scale = Vector3.ONE*.01; flag.visible = false
+func _shared(metal: StandardMaterial3D) -> void:
 	for i in 2:
 		var f := mi("flipper",painted); f.position = Vector3(L.piv[0] if i==0 else 2*L.cx-L.piv[0],.02,L.piv[1]); flips.append(f)
+	for q in L.get("flips",[]):
+		var f := mi("flipper",painted); f.position = Vector3(q[0],.02,q[1]); var k: float = q[3]/L.flen; f.scale = Vector3(k,1,k); flips.append(f)
 	plunger = mi("plunger",painted,Vector3(4.39,.3,17.95)); spring = mi("spring",metal,Vector3(4.39,.3,18.15))
 	var ink: StandardMaterial3D = painted.duplicate()
 	for l in L.lights:
@@ -55,10 +66,6 @@ func build(lay: Dictionary, theme: Dictionary) -> void:
 		var r := mi("i_"+l.shape+"_rim",ink,Vector3.ZERO,nd,false); r.scale = a.scale
 		var hm := halomat(c); quad(l.size*6.0,hm,Vector3(0,.045,0),nd)
 		lamps[l.id] = {m=m,h=hm,lv=0.0,to=0.0,pulse=0.0,flash=0.0,c=c}
-	if T.id != "space": mi("props",painted)
-	if L.toy.has("kind"):
-		toy = Node3D.new(); add_child(toy); mi("toy",painted,Vector3.ZERO,toy); toy_glow = glowmat(Color("ff9a3c") if L.toy.kind=="lander" else Color("c4f04a")); mi("toy_glow",toy_glow,Vector3.ZERO,toy,false)
-		if L.toy.kind == "lander": flag = mi("flag",painted,Vector3(L.cx+.72,0,12.75)); flag.scale = Vector3.ONE*.01; flag.visible = false
 	for i in 4:
 		var ps := CPUParticles3D.new(); ps.emitting = false; ps.one_shot = true; ps.amount = 26; ps.lifetime = .8; ps.explosiveness = .95
 		var sm := SphereMesh.new(); sm.radius=.06; sm.height=.12; sm.radial_segments=8; sm.rings=4
@@ -79,7 +86,7 @@ func _ball_node() -> Dictionary:
 	return {n=n,b=bl,tr=tr,hist=[]}
 func sync(sim: Sim, dt: float, effects: bool) -> void:
 	clock += dt
-	for i in 2: flips[i].rotation.y = -sim.flips[i].a if i==0 else sim.flips[i].a - PI
+	for i in flips.size(): flips[i].rotation.y = -sim.flips[i].a if sim.flips[i].side>0 else sim.flips[i].a - PI
 	plunger.position.z = 17.95 + sim.pull*1.05; spring.position.z = plunger.position.z+.2; spring.scale.z = maxf(.2,(19.7-spring.position.z))
 	while balls.size() < sim.balls.size(): balls.append(_ball_node())
 	for i in balls.size():
@@ -89,7 +96,7 @@ func sync(sim: Sim, dt: float, effects: bool) -> void:
 			continue
 		var b := sim.balls[i]; var h := sim.ramp_h(b); var y := Tuning.R + h
 		var sc := 1.0
-		if b.hold > 0.0: sc = clampf((b.hold-(Tuning.HOLE_TIME-.18))/.18,0.0,1.0); y = Tuning.R*sc - .1*(1.0-sc); q.b.visible = false
+		if b.hold > 0.0 and (b.hole < 10 or b.hide): sc = clampf((b.hold-(Tuning.HOLE_TIME-.18))/.18,0.0,1.0); y = Tuning.R*sc - .1*(1.0-sc); q.b.visible = false
 		q.n.visible = sc > 0.02; q.n.scale = Vector3.ONE*maxf(sc,.02)
 		q.n.position = Vector3(b.p.x,y,b.p.y); q.b.position = Vector3(b.p.x+.03,.022+(h if b.layer==1 and b.s<sim.s_full else 0.0),b.p.y+.05)
 		q.hist.push_front(q.n.position); if q.hist.size()>19: q.hist.pop_back()
@@ -99,6 +106,13 @@ func sync(sim: Sim, dt: float, effects: bool) -> void:
 			if x.visible: x.position = q.hist[idx]; x.material_override.albedo_color.a = clampf((sp-15)/16,0,1)*.32*(1-k/9.0)
 	for k in kick.keys():
 		kick[k] = maxf(0.0,kick[k]-dt*6.5)
+	_sync_elements(sim,dt)
+	for id in lamps:
+		var l: Dictionary = lamps[id]; var to: float = l.to
+		if l.pulse > 0.0: to *= .5+.5*sin(clock*l.pulse*TAU)
+		if l.flash > 0.0: l.flash -= dt; to = 1.25 if fmod(l.flash,.16) > .08 or not effects else .1
+		l.lv = lerpf(l.lv,to,1.0-exp(-dt*18)); l.m.albedo_color = l.c.lerp(Color(T.lamp_off),.74).lerp(l.c*.85,minf(l.lv,1)); l.m.emission_energy_multiplier = l.lv*.75; l.h.albedo_color.a = l.lv*.38
+func _sync_elements(sim: Sim, dt: float) -> void:
 	for i in 3: drops[i].position.y = lerpf(drops[i].position.y,-.62 if sim.drop_down[i] else 0.0,1.0-exp(-dt*22))
 	cpost.position.y = lerpf(cpost.position.y,0.0 if sim.post_on else -.62,1.0-exp(-dt*14))
 	for i in 2: plates[i].rotation.x = sim.spin_a[i]
@@ -112,11 +126,6 @@ func sync(sim: Sim, dt: float, effects: bool) -> void:
 	for i in 2: slings[i].emission_energy_multiplier = .3 + 2.0*kick.get("sling%d"%i,0.0)
 	for i in tgts.size():
 		var v: float = kick.get("target%d"%i,0.0); var n: Vector2 = tgts[i][2]; tgts[i][0].position = Vector3(-n.x,0,-n.y)*.1*sin(v*PI)
-	for id in lamps:
-		var l: Dictionary = lamps[id]; var to: float = l.to
-		if l.pulse > 0.0: to *= .5+.5*sin(clock*l.pulse*TAU)
-		if l.flash > 0.0: l.flash -= dt; to = 1.25 if fmod(l.flash,.16) > .08 or not effects else .1
-		l.lv = lerpf(l.lv,to,1.0-exp(-dt*18)); l.m.albedo_color = l.c.lerp(Color(T.lamp_off),.74).lerp(l.c*.85,minf(l.lv,1)); l.m.emission_energy_multiplier = l.lv*.75; l.h.albedo_color.a = l.lv*.38
 func _sync_toy(sim: Sim, dt: float) -> void:
 	var v: float = kick.get("toy",0.0); toy_s = lerpf(toy_s,1.0 if sim.toy_on else 0.0,1.0-exp(-dt*(9.0 if sim.toy_on else 3.5)))
 	toy.visible = toy_s > .03; toy.scale = Vector3.ONE*maxf(toy_s,.03)

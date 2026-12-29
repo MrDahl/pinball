@@ -16,7 +16,7 @@ var title_f: Font; var text_f: Font; var hud_h := 260.0; var cam0 := Vector3.ZER
 var mission := 0; var m_prog := 0; var m_done := 0; var m_total := 0; var orb_side := [false,false]; var storm := 0.0
 var safe_test := -1.0          # tests fake the camera cut-out with this
 var MISS: Array = Tables.ALL[0].missions; var mk := 0      # mk = kind of the current mission
-var tb := 0; var T: Dictionary = Tables.ALL[0]; var tops := {}; var env: Environment; var toy_t := 0.0
+var tb := 0; var T: Dictionary = Tables.ALL[0]; var tops := {}; var env: Environment; var toy_t := 0.0; var rules: ArenaRules; var factor := 1; var extras := 0; var quiet := false      # quiet: tests skip all drawing
 const RANKS := ["Raketlærling","Raketsvend","Raketmester","Planetmester","Solmester","Galaksemester"]
 const TEMPO_NAMES := ["rolig","normal","hurtig"]
 var tempo := 1; var stars := [false,false,false,false,false]; var star_save := true; var post_t := 0.0; var drop_t := 0.0; var holes := 0; var spins := 0
@@ -37,9 +37,10 @@ func _ready() -> void:
 ## Swaps the whole table: geometry, look, missions and high scores.
 func set_table(i: int) -> void:
 	tb = posmod(i,Tables.ALL.size()); T = Tables.ALL[tb]; MISS = T.missions; mk = MISS[0][0]; mission = 0
-	L = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/layout.json" % T.id)); sim = Sim.new(L)
+	L = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/layout.json" % T.id)); sim = ArenaSim.new(L) if T.has("rules") else Sim.new(L); rules = null
 	if view: view.queue_free()
-	view = TableView.new(); add_child(view); view.build(L,T)
+	view = ArenaView.new() if T.has("rules") else TableView.new(); add_child(view); view.build(L,T)
+	if T.has("rules"): rules = load(T.rules).new(); rules.init(self)
 	env.background_color = Color(T.bg); env.ambient_light_color = Color(T.ambient); sun.light_color = Color(T.sun)
 	top = tops.get(T.id,[]); best = top[0] if top.size()>0 else 0
 func _load() -> void:
@@ -92,6 +93,7 @@ func _build_hud() -> void:
 		var d := Panel.new(); var s := StyleBoxFlat.new(); s.bg_color = Color("dfe6f5"); s.set_corner_radius_all(20); s.shadow_color = Color(0,0,0,.35); s.shadow_size = 5; d.add_theme_stylebox_override("panel",s)
 		d.anchor_left = 1; d.anchor_right = 1; d.position = Vector2(-90-44*i,36); d.size = Vector2(34,34); d.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(d); dots.append(d)
 	l_info = _lab(hud,"",52,Color("a5f7ec")); l_info.position = Vector2(56,106)
+	for l in [l_score,l_mult,l_info]: l.add_theme_color_override("font_outline_color",Color(.08,.06,.16,.75)); l.add_theme_constant_override("outline_size",12)
 	l_big = _lab(cl,"",112,Color("fff1d6"),title_f); l_big.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); l_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l_big.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l_big.add_theme_color_override("font_outline_color",Color("2a1a50")); l_big.add_theme_constant_override("outline_size",28); l_big.add_theme_constant_override("line_spacing",-24); l_big.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l_big.modulate.a = 0
 	hint = _lab(cl,"Træk ned og slip",68,Color("fff1d6")); hint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); hint.anchor_top = .725; hint.anchor_bottom = .725; hint.offset_top = 0; hint.offset_bottom = 90; hint.offset_right = -96; hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -130,11 +132,12 @@ func _menu() -> void:
 	_btn(v,"Spil",func(): if seen_help: _new_game() else: _help(true),true); _btn(v,"Bedste resultater",_scores); _btn(v,"Sådan spiller du",_help.bind(false)); _btn(v,"Indstillinger",_settings.bind(_menu))
 func _help(start: bool) -> void:
 	var v := _sheet(.86); _mid(_lab(v,"Sådan spiller du",76,Color("fff1d6"),title_f)); _gap(v,10)
-	for q in [["Flippere","Hold venstre eller højre side af skærmen nede."],["Affyring","Træk ned i højre side og slip. Trækket styrer, hvilken bane du rammer."],["Missioner","Følg linjen under pointtallet og de blinkende lys. Fire missioner giver en ekstra kugle."],["Multikugle","Ram de tre gule mål, og skyd så op ad rampen."],["Multiplikator","Tænd de tre baner i toppen. Flipperne flytter lysene."],["Udforsk","De to huller hænger sammen. Vælt de tre faldmål, og midterpælen rejser sig. Rul over alle fem stjerner eller sten for ny kugleredning."],["Redning","Pilene i yderbanerne skyder kuglen op igen, én gang hver."],["Pause","Tryk på pointtallet, eller brug telefonens tilbage-knap."]]:
+	var rows: Array = [["Flippere","Hold venstre eller højre side af skærmen nede."],["Affyring","Træk ned i højre side og slip."]]+rules.help()+[["Pause","Tryk på pointtallet, eller brug telefonens tilbage-knap."]] if rules else [["Flippere","Hold venstre eller højre side af skærmen nede."],["Affyring","Træk ned i højre side og slip. Trækket styrer, hvilken bane du rammer."],["Missioner","Følg linjen under pointtallet og de blinkende lys. Fire missioner giver en ekstra kugle."],["Multikugle","Ram de tre gule mål, og skyd så op ad rampen."],["Multiplikator","Tænd de tre baner i toppen. Flipperne flytter lysene."],["Udforsk","De to huller hænger sammen. Vælt de tre faldmål, og midterpælen rejser sig. Rul over alle fem stjerner eller sten for ny kugleredning."],["Redning","Pilene i yderbanerne skyder kuglen op igen, én gang hver."],["Pause","Tryk på pointtallet, eller brug telefonens tilbage-knap."]]
+	for q in rows:
 		var b := VBoxContainer.new(); b.add_theme_constant_override("separation",2); v.add_child(b); _lab(b,q[0],46,Color("ffc94d"),title_f); var l := _lab(b,q[1],40); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 760
 	_gap(v,14); _btn(v,"Start" if start else "Tilbage",func(): seen_help = true; _store(); if start: _new_game() else: _menu(),true)
 func _scores() -> void:
-	var v := _sheet(.86); _mid(_lab(v,"Bedst på "+T.name if tb != 0 else "Bedst i rummet",76,Color("fff1d6"),title_f)); _gap(v,10)
+	var v := _sheet(.86); _mid(_lab(v,"Bedst: "+T.name,76,Color("fff1d6"),title_f)); _gap(v,10)
 	if top.is_empty(): _mid(_lab(v,"Ingen endnu. Tag et spil!",44))
 	for i in top.size():
 		var h := HBoxContainer.new(); v.add_child(h); var a := _lab(h,"%d."%(i+1),52,Color("8ff0e4"),title_f); a.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _lab(h,fmt(top[i]),52,Color("ffc94d") if i==0 else Color("fff1d6"),title_f)
@@ -156,24 +159,36 @@ func _game_over() -> void:
 	var rec := score > best and score > 0; top.append(score); top.sort(); top.reverse(); top = top.filter(func(x): return x>0).slice(0,10); best = top[0] if top.size()>0 else 0; _store()
 	var v := _sheet(.8); _mid(_lab(v,"Ny rekord!" if rec else "Spillet er slut",84,Color("ffc94d") if rec else Color("fff1d6"),title_f)); _mid(_lab(v,fmt(score),150,Color("fff1d6"),title_f))
 	if not rec: _mid(_lab(v,"Rekord  "+fmt(best),46,Color("8ff0e4")))
-	_gap(v,6); _mid(_lab(v,"Missioner %d     Ramper %d     Baner %d\nBumperslag %d     Jackpots %d     Combo %d" % [m_total,ramps,orbits,bumps,jackpots,best_combo],40,Color("cfc6f5"))); _mid(_lab(v,"Rang: "+_rank(),50,Color("ffc94d"),title_f)); _gap(v,20)
-	_btn(v,"Spil igen",_new_game,true); _btn(v,"Hovedmenu",_menu)
+	_gap(v,6)
+	if rules: _mid(_lab(v,rules.stats(),44,Color("cfc6f5")))
+	else: _mid(_lab(v,"Missioner %d     Ramper %d     Baner %d\nBumperslag %d     Jackpots %d     Combo %d" % [m_total,ramps,orbits,bumps,jackpots,best_combo],40,Color("cfc6f5"))); _mid(_lab(v,"Rang: "+_rank(),50,Color("ffc94d"),title_f))
+	_gap(v,20); _btn(v,"Spil igen",_new_game,true); _btn(v,"Hovedmenu",_menu)
 	if rec: sfx.play("jackpot",-3,0)
 
 # ---------- rules
 func _new_game() -> void:
 	_clear_ui(); state = PLAY; hud.visible = true; score = 0; shown = 0; balls_left = 3; ball_no = 1; mult = 1; ramp_lit = false; multiball = false; core = 0; extra_given = false
-	ramps = 0; orbits = 0; jackpots = 0; bumps = 0; best_combo = 0; mission = 0; mk = MISS[0][0]; toy_t = 0; sim.toy_hits = 0; sim.toy_on = sim.toy != ""; sim.hole_open_at = 0; m_prog = 0; m_done = 0; m_total = 0; orb_side = [false,false]; storm = 0; bank = [false,false,false]; stars = [false,false,false,false,false]; post_t = 0; drop_t = 0; holes = 0; spins = 0; sim.drop_down = [false,false,false]; sim.post_on = false; sim.spin_w = [0.0,0.0]; sim.balls.clear(); sim.events.clear(); queue.clear(); wait_t = -1; acc = 0; _release_all(); _next_ball()
+	ramps = 0; orbits = 0; jackpots = 0; bumps = 0; best_combo = 0; mission = 0; mk = MISS[0][0]; toy_t = 0; sim.toy_hits = 0; sim.toy_on = sim.toy != ""; sim.hole_open_at = 0; m_prog = 0; m_done = 0; m_total = 0; orb_side = [false,false]; storm = 0; bank = [false,false,false]; stars = [false,false,false,false,false]; post_t = 0; drop_t = 0; holes = 0; spins = 0; sim.drop_down = [false,false,false]; sim.post_on = false; sim.spin_w = [0.0,0.0]; sim.balls.clear(); sim.events.clear(); queue.clear(); wait_t = -1; acc = 0; factor = 1; extras = 0; _release_all()
+	if rules: rules.start()
+	_next_ball()
 func _next_ball() -> void:
 	lanes = [false,false,false]; sim.kick_on = [true,true]; combo = 0; star_save = true; save_t = 0; save_armed = true; sim.pull = 0; sim.add_ball(Vector2(4.39,17.4)); _info("Kugle %d" % ball_no)
+	if rules: rules.ball()
 func _info(s: String) -> void: l_info.text = s; l_info.modulate.a = 1; l_info.set_meta("t",2.2)
 func _big(s: String, t := 1.3) -> void:
 	l_big.text = s; l_big.pivot_offset = l_big.size*.5; var tw := create_tween(); l_big.modulate.a = 1; l_big.scale = Vector2(.7,.7); tw.tween_property(l_big,"scale",Vector2.ONE,.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); tw.tween_interval(t); tw.tween_property(l_big,"modulate:a",0.0,.3)
+## Extra balls are capped per game, so all tables last about equally long.
+func _extra() -> bool:
+	if extras >= Tuning.MAX_EXTRA: return false
+	extras += 1; balls_left += 1; return true
 func _add(n: int) -> int:
-	var g := n*mult*(3 if storm > 0 else 1); score += g
-	if not extra_given and score >= Tuning.EXTRA_BALL_AT: extra_given = true; balls_left += 1; _big("Ekstra kugle!"); sfx.play("bonus")
+	var g := n*mult*factor*(3 if storm > 0 else 1); score += g
+	if not extra_given and score >= Tuning.EXTRA_BALL_AT:
+		extra_given = true
+		if _extra(): _big("Ekstra kugle!"); sfx.play("bonus")
 	return g
 func _mission_text() -> String:
+	if rules: return rules.text()
 	if mk == Tables.STORM: return "%s!  Alt ×3 i %d s" % [T.storm,ceili(storm)]
 	return "%s  %d/%d" % [MISS[mission][2],m_prog,MISS[mission][3]]
 func _advance(kind: int) -> void:
@@ -184,8 +199,8 @@ func _mission_done() -> void:
 	var nm: String = MISS[mission][1]; var old := _rank(); storm = 0; m_done += 1; m_total += 1; sim.kick_on = [true,true]
 	var g := _add(Tuning.MISSION); view.burst(Vector2(L.cx,12.75),Color("ffc94d"),50); sfx.play("bonus",0,0); sfx.buzz(80,.8,true); shake = .2
 	if m_done >= MISS.size():
-		m_done = 0; _add(Tuning.ALL_MISSIONS); balls_left += 1; _big("Alle missioner!\nEkstra kugle"); sfx.play("jackpot",0,0)
-	elif m_done == 4: balls_left += 1; _big(nm+"\nEkstra kugle!",1.4)
+		m_done = 0; _add(Tuning.ALL_MISSIONS); _big("Alle missioner!"+("\nEkstra kugle" if _extra() else "")); sfx.play("jackpot",0,0)
+	elif m_done == 4 and _extra(): _big(nm+"\nEkstra kugle!",1.4)
 	elif _rank() != old: _big(nm+"\n"+_rank()+"!",1.5)
 	else: _big(nm+"\n+"+fmt(g),1.1)
 	_set_mission((mission+1)%MISS.size())
@@ -210,6 +225,7 @@ func _events() -> void:
 	var P := Tuning.PTS
 	for e in sim.events:
 		var pos: Vector2 = e[2]
+		if rules and not e[0] in ["wall","flipball","kick","drain","sling"]: rules.event(e); continue
 		match e[0]:
 			"wall": if e[3] > 4.0: sfx.play("wall",lerpf(-22,-6,clampf(e[3]/25,0,1)),.12)
 			"flipball": sfx.play("wall",lerpf(-20,-8,clampf(e[3]/30,0,1)),.1)
@@ -290,8 +306,8 @@ func _drop(k: int, pos: Vector2) -> void:
 	if sim.drop_down.all(func(x): return x):
 		var g := _add(Tuning.PTS.drops); drop_t = 2.0; post_t = Tuning.POST_TIME; sim.post_on = true; _info("Midterpæl oppe  +"+fmt(g)); sfx.play("bonus",-2,0)
 func _rank() -> String: return RANKS[mini(m_total/2,RANKS.size()-1)]
-func _start_multi() -> void:
-	ramp_lit = false; multiball = true; save_t = 10.0; save_armed = false; queue = [.5,1.5]; _big("Multikugle!"); _info("Ram det røde mål for jackpot"); sfx.play("multi",0,0); sfx.buzz(140,.9,true); shake = .3
+func _start_multi(extra := 2, note := "Ram det røde mål for jackpot") -> void:
+	ramp_lit = false; multiball = true; save_t = maxf(save_t,10.0); save_armed = false; queue = [.5,1.5].slice(0,extra); _big("Multikugle!"); _info(note); sfx.play("multi",0,0); sfx.buzz(140,.9,true); shake = .3
 func _drain() -> void:
 	if save_t > -Tuning.SAVE_GRACE and save_t != 0.0:
 		queue.append(.4); sfx.play("save",-2,0)
@@ -300,7 +316,7 @@ func _drain() -> void:
 	if multiball and sim.balls.size()+queue.size() <= 1: multiball = false; _info("Multikugle slut")
 	if sim.balls.is_empty() and queue.is_empty():
 		multiball = false; sfx.play("drain",0,0); sfx.buzz(60,.4,true); _release_all()
-		var bonus := (ramps*200+orbits*200+bumps*10); score += bonus
+		var bonus: int = rules.bonus() if rules else (ramps*200+orbits*200+bumps*10); score += bonus
 		if bonus > 0: _info("Kuglebonus  +"+fmt(bonus))
 		balls_left -= 1; ball_no += 1; wait_t = 1.3; after = "over" if balls_left <= 0 else "ball"
 
@@ -312,7 +328,7 @@ func _apply(sound := true) -> void:
 	for i in 2:
 		var on: bool = keys[i] or touches.values().has(i)
 		if on != sim.flips[i].on:
-			sim.flips[i].on = on
+			for f in sim.flips: if (f.side > 0) == (i == 0): f.on = on
 			if sound: sfx.play("flip" if on else "flop",-5 if on else -12,.04)
 			if on:
 				sfx.buzz(9,.22); lanes = [lanes[1],lanes[2],lanes[0]] if i==0 else [lanes[2],lanes[0],lanes[1]]
@@ -366,7 +382,7 @@ func _process(dt: float) -> void:
 			if b.p.x > 4.03 and b.p.y > 4.5: held = true
 			fast = maxf(fast,b.v.length() if b.h <= 0 else 0.0)
 		sfx.rolling(fast)
-		if save_armed and not held and not sim.balls.is_empty(): save_armed = false; save_t = Tuning.BALL_SAVE
+		if save_armed and not held and not sim.balls.is_empty(): save_armed = false; save_t = float(T.get("save",Tuning.BALL_SAVE))
 		if save_t > -Tuning.SAVE_GRACE and save_t != 0.0 and not save_armed: save_t -= dt
 		if storm > 0 and not held and not sim.balls.is_empty():
 			storm -= dt
@@ -383,9 +399,10 @@ func _process(dt: float) -> void:
 		if toy_t > 0:
 			toy_t -= dt
 			if toy_t <= 0: sim.toy_hits = 0; sim.toy_on = true
+		if rules and not sim.balls.is_empty() and (not held or sim.balls.size() > 1): rules.tick(dt)
 		for i in queue.size(): queue[i] -= dt
 		if not queue.is_empty() and queue[0] <= 0 and not held:
-			queue.pop_front(); var b := sim.add_ball(Vector2(4.39,17.5)); b.v = Vector2(0,-randf_range(25.3,26.6)*sim.lspd); sfx.play("launch",-5)
+			queue.pop_front(); var b := sim.add_ball(Vector2(4.39,17.5)); b.v = Vector2(0,-(randf_range(L.auto[0],L.auto[1]) if L.has("auto") else randf_range(25.3,26.6))*sim.lspd); sfx.play("launch",-5)
 		if wait_t > 0:
 			wait_t -= dt
 			if wait_t <= 0:
@@ -393,21 +410,23 @@ func _process(dt: float) -> void:
 				if after == "over": _game_over()
 				else: _next_ball()
 		hint.visible = state == PLAY and sim.lane_ball() != null and queue.is_empty() and sim.pull < .05; hint.modulate.a = .65+.35*sin(view.clock*4)
-	_lights(); view.sync(sim, dt if state != PAUSE else 0.0, shake_on)
+	if not quiet: _lights(); view.sync(sim, dt if state != PAUSE else 0.0, shake_on)
 	shown = lerpf(shown,score,1-exp(-dt*14)); if absf(shown-score) < 3: shown = score
 	l_score.text = fmt(int(shown)); l_mult.text = "×%d"%mult
 	for i in dots.size(): dots[i].visible = i < balls_left
 	var it: float = l_info.get_meta("t",0.0) - dt; l_info.set_meta("t",it)
-	if it < 0 and state == PLAY: l_info.text = _mission_text() if not multiball else "Jackpot: ram det røde mål"
-	l_info.add_theme_color_override("font_color",Color("a5f7ec") if it >= 0 else (Color(T.storm_col) if storm > 0 or multiball else Color("f3d9e4")))
+	if it < 0 and state == PLAY: l_info.text = _mission_text() if not multiball or rules else "Jackpot: ram det røde mål"
+	l_info.add_theme_color_override("font_color",Color("a5f7ec") if it >= 0 else (Color(T.storm_col) if storm > 0 or multiball or factor > 1 else Color("f3d9e4")))
 	shake = maxf(0,shake-dt); cam.position = cam0 + (Vector3(randf_range(-1,1),0,randf_range(-1,1))*shake*.14 if shake_on else Vector3.ZERO)
 func _lights() -> void:
 	var v := view; var c := v.clock
 	if state == MENU or state == OVER:
 		var i := 0
 		for id in v.lamps: v.lamp(id,maxf(0,sin(c*2.2-v.L.lights[i].y*.55))); i += 1
+		if rules: rules.attract(); return
 		for k in 5: v.target_light(k,.4)
 		return
+	if rules: rules.lights(); return
 	for k in 3:
 		v.lamp("lane%d"%k,1.0 if lanes[k] else 0.0)
 		var ym := mk == Tables.BANK; v.lamp("tgt%d"%k,1.0 if bank[k] else (1.0 if ym else .3),0.0 if bank[k] else (2.0 if ym else 1.0)); v.target_light(k,.9 if bank[k] else (.5+.4*sin(c*12) if ym else .2))

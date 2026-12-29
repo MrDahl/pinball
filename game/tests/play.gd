@@ -9,6 +9,7 @@ func drag(i,x,y): var e := InputEventScreenDrag.new(); e.index=i; e.position=Vec
 func ck(n,v): print("PRINT ", "OK   " if v else "FAIL ", n)
 func toys():
 	for q in Tables.ALL:
+		if q.has("rules"): continue
 		var kinds := {}; for x in q.missions: kinds[x[0]] = true
 		ck(q.name+": ni forskellige missioner, storm sidst", q.missions.size()==9 and kinds.size()==9 and q.missions[8][0]==Tables.STORM)
 	for tb in [1,2]:
@@ -73,7 +74,7 @@ func _process(_d):
 		m.post_t=.01; m._process(.03); ck("midterpael saenkes igen",not m.sim.post_on)
 		m._new_game(); m._skip_mission(); ck("violet maal skifter mission",m.mission==1)
 		m.ramp_lit=true; m.sim.events.append(["ramp",0,Vector2.ZERO,0.0]); m._events(); ck("rampe starter multikugle",m.multiball and m.queue.size()==2)
-		for i in 3: if Tables.ALL[i].id == (OS.get_environment("TABLE") if OS.has_environment("TABLE") else "space"): m.set_table(i)
+		for i in Tables.ALL.size(): if Tables.ALL[i].id == (OS.get_environment("TABLE") if OS.has_environment("TABLE") else "space"): m.set_table(i)
 		m.top = []; m.best = 0; print("PRINT bane: ",m.T.name); m._new_game(); return false
 	if fr < 5: return false
 	if m.state == 3:
