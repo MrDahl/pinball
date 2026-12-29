@@ -1,4 +1,4 @@
-"""The arena tables: Neonbyen, Skoven and Maskinen. Layout, meshes and artwork in one place.
+"""The arena tables: Neonbyen, Skoven, Maskinen and Blockforge. Layout, meshes and artwork in one place.
 Each table has its own outline and its own elements; only flippers, launcher and drain are shared."""
 import json, os, sys, io, random, cairosvg
 from meshlib import *
@@ -6,7 +6,7 @@ from shapely.ops import unary_union
 from shapely.affinity import translate, rotate as srot, scale as sscale
 from scipy.ndimage import gaussian_filter
 from PIL import Image, ImageDraw
-TID=os.environ['TABLE']; NEON=TID=='neon'; FOR=TID=='forest'; MAC=TID=='machine'
+TID=os.environ['TABLE']; NEON=TID=='neon'; FOR=TID=='forest'; MAC=TID=='machine'; BLK=TID=='blockforge'
 CX=-0.44; W=4.75; ONE=np.ones(3)
 def mir(pts): return [(2*CX-x,y) for x,y in pts]
 def line(pts,t): return LineString(pts).buffer(t/2,quad_segs=10)
@@ -24,13 +24,15 @@ if MAC:
     outer=[(W,2.3),(3.25,.45),(-3.95,.45),(-W,1.3)]; YS=18.7; XB=(-1.75,.87); gate=[(3.95,1.42),(3.95,4.3)]
 if FOR:
     outer=spline([(W,4.0),(4.5,2.2),(3.4,.85),(1.6,.3),(-.4,.6),(-2.0,.25),(-3.7,.95),(-4.62,2.6),(-4.4,4.5),(-4.72,6.6),(-4.72,8.6),(-4.42,10.0),(-W,12.0)]); YS=18.7; XB=(-1.75,.87); gate=spline([(3.52,1.02),(3.78,2.0),(3.92,3.1),(3.95,4.3)],5)
+if BLK:
+    q_=np.linspace(0,math.pi/2,16); outer=[(2.2+2.55*math.cos(t),3.2-2.7*math.sin(t)) for t in q_]+[(-2.4-2.35*math.sin(t),3.1-2.6*math.cos(t)) for t in q_]; YS=18.7; XB=(-1.75,.87); gate=spline([(3.3,.765),(3.72,1.7),(3.92,3.0),(3.95,4.3)],5)
 def slopex(y): return 3.87-(3.87-XB[1])*(y-YS)/(20.5-YS)
 field=Polygon([*outer,(-W,YS),(XB[0],20.5),(XB[0],24),(XB[1],24),(XB[1],20.5),(3.87,YS),(3.87,12),(W,12)])
 cut=Polygon([(3.8,12),(4.1,12),(4.1,YS+.35),(slopex(YS+.35),YS+.35),(3.8,YS)])
 opening=unary_union([field,box(4.03,outer[0][1],W,19.7),cut]).difference(box(4.03,19.7,9,24)).buffer(.07,quad_segs=8).buffer(-.14,quad_segs=8).buffer(.07,quad_segs=8)
 frame=box(-9,-7,9,23.5).difference(opening); frame=frame if frame.geom_type=='Polygon' else max(frame.geoms,key=lambda g:g.area)
 wedge=unary_union([line([(3.95,4.38),(3.95,YS+.5)],.16),Polygon([(3.95,YS-.08),(3.95,YS+.5),(slopex(YS+.5),YS+.5)]).buffer(.08)])
-PIV=(-2.5,18.0); REST=28; UP=-29; FL={'neon':1.57,'forest':1.755,'machine':1.745}[TID]      # sets the drain gap, tuned with tests/balance.gd
+PIV=(-2.5,18.0); REST=28; UP=-29; FL={'neon':1.57,'forest':1.755,'machine':1.745,'blockforge':1.775}[TID]      # sets the drain gap, tuned with tests/balance.gd
 d=(math.cos(math.radians(REST)),math.sin(math.radians(REST))); n=(d[1],-d[0])
 g1=(PIV[0]-d[0]*.16+n[0]*.13,PIV[1]-d[1]*.16+n[1]*.13)
 if NEON: guideL=[(-3.86,14.1),(-3.86,14.6),(-3.86,15.8),g1]                 # long straight feeds, no slingshots
@@ -57,9 +59,9 @@ solid(frame); solid(wedge); [solid(g) for g in guides]
 I=[]
 def L(i,s,x,y,r,z,c): I.append(dict(id=i,shape=s,x=round(x,3),y=round(y,3),rot=r,size=z,col=c))
 sensors=[['outL',-4.4,15.4,.33],['outR',2*CX+4.4,15.4,.33]]; bumpers=[]; X={}
-OUTC='ff5b7a' if NEON else ('ff8a5c' if FOR else 'ff5a3c')
+OUTC='ff8a3c' if BLK else 'ff5b7a' if NEON else ('ff8a5c' if FOR else 'ff5a3c')
 L('outL','tri',-4.4,15.4,180,.19,OUTC); L('outR','tri',2*CX+4.4,15.4,180,.19,OUTC)
-L('save','pill',CX,19.5,0,.34,{'neon':'5cf2ff','forest':'fff3c4','machine':'ffc23d'}[TID])
+L('save','pill',CX,19.5,0,.34,{'neon':'5cf2ff','forest':'fff3c4','machine':'ffc23d','blockforge':'fff3c4'}[TID])
 def slab(c,nn,hl,th): 
     nn=np.array(nn,float)/np.hypot(*nn); t=np.array([-nn[1],nn[0]]); c=np.array(c)
     return Polygon([c+t*hl-nn*th,c+t*hl,c-t*hl,c-t*hl-nn*th])
@@ -122,6 +124,31 @@ if MAC:
     for k in range(2): L(f'gen{k}','disc',(-3.75,2.87)[k],13.0,0,.17,'5cc8ff')
     for k in range(3): L(f'aim{k}','arrow',BX,6.0+k*.6+1.5,0,.27,'ff4a35')
     launch,auto=[21.2,27.0],[24.0,26.8]
+if BLK:
+    # islands: a hill on the left, a mountain with a mine shaft in the middle and right
+    HILL=Polygon([(-3.72,10.35),(-2.72,7.8),(-2.72,6.6),(-3.72,5.0)]).buffer(-.05).buffer(.05,quad_segs=4)
+    MOUNT=Polygon([(-1.4,7.8),(.95,7.8),(.95,6.35),(2.05,6.35),(2.05,9.35),(2.9,9.35),(2.9,6.05),(.75,5.2),(-1.4,6.7)]).buffer(-.06,join_style=2).buffer(.06,quad_segs=4)
+    solid(HILL); solid(MOUNT)
+    bumpers=[[-1.78,4.0,.52,16],[-.42,2.75,.52,16],[.94,4.0,.52,16]]
+    a_,b_=np.array((-3.72,10.35)),np.array((-2.72,7.8)); t_=(b_-a_)/np.hypot(*(b_-a_)); nn=(-t_[1],t_[0]); ORE=[(*(a_+t_*(.52+.86*k)+np.array(nn)*.1),*nn) for k in range(3)]
+    FORGE=[(-1.03+.81*k,7.94,0,1) for k in range(3)]; LAN=[(-4.6,12.35,1,0),(3.72,12.35,-1,0),(2.475,9.5,0,1)]
+    for q in ORE+FORGE+LAN: add(slab(q[:2],q[2:],.35,.28).buffer(.03,quad_segs=3),100+el); el+=1
+    X['ores']=[list(map(float,q)) for q in ORE]; X['forge']=FORGE; X['lanterns']=LAN
+    RAIL=[(1.5,7.45,0),(1.5,6.6,.12),(1.5,5.6,.75),(1.35,4.4,1.05),(.75,2.75,1.12),(-.7,1.55,1.15),(-2.4,1.6,1.15),(-3.75,3.0,1.12),(-4.2,5.2,1.05),(-4.25,8.0,.9),(-4.2,10.4,.7),(-3.95,12.0,.5),(-3.55,13.35,.3)]
+    ra=np.array([spline([(x,z) for x,y,z in RAIL],9),spline([(y,z) for x,y,z in RAIL],9)]); RP=[(float(ra[0][i][0]),float(ra[1][i][0]),max(0.,float(ra[0][i][1]))) for i in range(len(ra[0]))]
+    X['tubes']=[dict(pts=[q[:2] for q in RP],h=[q[2] for q in RP],speed=9.5,exit=[.3,6])]
+    CORE=(CX,12.1); X['kick_to']=[8,-8]; X['core']=CORE; X['movers']=[dict(r=.52,a=CORE,b=CORE,w=0,ph=0)]
+    for k,(x,y) in(('wayL',(-4.25,5.6)),('wayR',(3.42,5.6)),('orbL',(-4.25,7.4)),('orbR',(3.42,7.4))): sensors.append([k,x,y,.42])
+    kb=rnd(Polygon([(-3.08,14.35),(-2.72,14.05),(-2.42,14.4),(-2.42,16.15),(-1.98,16.9),(-2.12,17.05),(-3.08,16.4)]).buffer(.04),.03); kbr=Polygon(mir(list(kb.exterior.coords)))
+    solid(kb,1,(1,0)); solid(kbr,2,(-1,0)); X['kick']=1
+    RC=('e0a05a','c9d3df','63e6ff')
+    for i,q in enumerate(ORE):
+        for j in range(3): L(f'r{i}{j}','sq',q[0]+q[2]*(.42+.3*j),q[1]+q[3]*(.42+.3*j),-25,.11,RC[i])
+    for k in range(3):
+        L(f'f{k}','arrow',FORGE[k][0],8.62,0,.2,'ff8a2c'); L(f'wL{k}','arrow',-2.75-.3*k,13.1-.62*k,-26,.22,'7dff8a'); L(f'wR{k}','arrow',3.4,10.9-.55*k,0,.22,'7dff8a'); L(f'wM{k}','arrow',1.5,9.75-.55*k,0,.22,'ffb52e')
+    for k,q in enumerate(LAN): L(f'l{k}','sq',q[0]+q[2]*.55,q[1]+q[3]*.55,0,.15,'ffd76a')
+    for k in range(6): t=math.radians(-150+60*k); L(f'm{k}','sq',CORE[0]+1.02*math.cos(t),CORE[1]+1.02*math.sin(t),0,.17,('7dff8a','63e6ff','ff8a2c','ffe14d','9aa8ff','ff6be0')[k])
+    launch,auto=[21.8,27.0],[24.0,26.6]
 out=dict(cx=CX,segs=segs,gate=[[*a,*b,3] for a,b in zip(gate,gate[1:])],rsegs=[],path=[[99,-99],[99,-98]],s=[0,1],h=[0,0],bumpers=bumpers,piv=PIV,rest=REST,up=UP,flen=FL,lights=I,targets=[],sensors=sensors,
  holes=[],spinners=[],cpost=[99,99,.1],toy={},grav=1.0,sfull=9.0,eject=[],elements=el,launch=launch,auto=auto,**X)
 json.dump(out,open(A+'layout.json','w')); print(TID,len(segs),'segs',el,'elements')
@@ -129,9 +156,12 @@ if len(sys.argv)>1 and sys.argv[1]=='layout': sys.exit()
 # ================================================================ meshes
 PAL={'neon':dict(top='15122e',side='241c4d',trim='2a2160',flip='ff4fd8',fin='fff',dark='0b0920'),
  'forest':dict(top='2f5d3a',side='6b4a2f',trim='c9995a',flip='e8742f',fin='fff1d6',dark='1d3323'),
+ 'blockforge':dict(top='5fae4a',side='8a5f3e',trim='b98250',flip='d9793a',fin='c3ccd8',dark='1a2430'),
  'machine':dict(top='2c3038',side='565d6b',trim='e8932a',flip='e8932a',fin='e9edf4',dark='15171c')}[TID]
 P={k:C(v if len(v)==6 else 'ffffff') for k,v in PAL.items()}
-m=M(); m.extrude(frame,prof(.62,.07,P['side'],P['trim'],.07,topc=P['top']),P['top'])
+m=M()
+if BLK: exec(open('blockforge.py').read())
+else: m.extrude(frame,prof(.62,.07,P['side'],P['trim'],.07,topc=P['top']),P['top'])
 walls=[wedge,*guides]+(isl if NEON else [])+([hed] if FOR else [])+(rails if MAC else [])
 for w in walls: m.extrude(w,prof(.52,.05,P['side'],P['trim']),P['trim'])
 for x,y in posts:
@@ -157,6 +187,7 @@ def zaxis(pr):
 k=P['flip']; m=M(); m.put(zaxis([(0,0,k),(.2,0,k),(.25,.04,k),(.25,.16,k),(.2,.2,k*.8),(.09,.2,SILV),(.09,2.6,SILV)])); m.save('plunger')
 m=M(); m.tube([(.17*math.cos(t),.17*math.sin(t),t/(2*math.pi*8)) for t in np.linspace(0,2*math.pi*8,200)],.03,SILV,8); m.save('spring')
 pr=M()                                            # static decoration
+if BLK: blk_props()
 random.seed(4)
 if NEON:
     CY,MA=C('38e8ff'),C('ff3fc8')
@@ -348,6 +379,7 @@ def bake(svg,name,w=2048,ao_k=.85,glow=None):
     Image.fromarray((np.clip(arr,0,1)*255).astype('uint8')).save(A+name)
 def poly(p): return 'M'+' L'.join(f'{x:.3f} {y:.3f}' for x,y in p)
 random.seed(9)
+if BLK: blk_art()
 if NEON:
     o=[svg_open()]; a=o.append
     a('<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120c30"/><stop offset=".55" stop-color="#1b1145"/><stop offset="1" stop-color="#3a1458"/></linearGradient><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd24d"/><stop offset=".55" stop-color="#ff6a7a"/><stop offset="1" stop-color="#ff2fb0"/></linearGradient></defs><rect x="-5" width="10" height="21" fill="url(#b)"/>')

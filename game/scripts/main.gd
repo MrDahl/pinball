@@ -37,23 +37,23 @@ func _ready() -> void:
 ## Swaps the whole table: geometry, look, missions and high scores.
 func set_table(i: int) -> void:
 	tb = posmod(i,Tables.ALL.size()); T = Tables.ALL[tb]; MISS = T.missions; mk = MISS[0][0]; mission = 0
-	L = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/layout.json" % T.id)); sim = ArenaSim.new(L) if T.has("rules") else Sim.new(L); rules = null
+	L = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/layout.json" % T.id)); if rules: rules.gone()
+	sim = ArenaSim.new(L) if T.has("rules") else Sim.new(L); rules = null
 	if view: view.queue_free()
 	view = ArenaView.new() if T.has("rules") else TableView.new(); add_child(view); view.build(L,T)
 	if T.has("rules"): rules = load(T.rules).new(); rules.init(self)
-	env.background_color = Color(T.bg); env.ambient_light_color = Color(T.ambient); sun.light_color = Color(T.sun)
+	env.background_color = Color(T.bg); env.ambient_light_color = Color(T.ambient); sun.light_color = Color(T.sun); env.ambient_light_energy = .42; sun.light_energy = .62
 	top = tops.get(T.id,[]); best = top[0] if top.size()>0 else 0
 func _load() -> void:
 	var c := ConfigFile.new()
 	if c.load(SAVE) != OK: return
 	for q in Tables.ALL:
 		var t = c.get_value("s","top" if q.id == "space" else "top_"+q.id,[]); tops[q.id] = t.filter(func(x): return x is int) if t is Array else []
-	tb = clampi(int(c.get_value("s","table",0)),0,Tables.ALL.size()-1)
 	sfx.sound = bool(c.get_value("s","sound",true)); sfx.haptic = bool(c.get_value("s","haptic",true)); shake_on = bool(c.get_value("s","fx",true)); tempo = clampi(int(c.get_value("s","tempo",1)),0,2); seen_help = bool(c.get_value("s","help",false))
 func _store() -> void:
 	var c := ConfigFile.new(); tops[T.id] = top
 	for q in Tables.ALL: c.set_value("s","top" if q.id == "space" else "top_"+q.id,tops.get(q.id,[]))
-	c.set_value("s","table",tb); c.set_value("s","sound",sfx.sound); c.set_value("s","haptic",sfx.haptic); c.set_value("s","fx",shake_on); c.set_value("s","tempo",tempo); c.set_value("s","help",seen_help); c.save(SAVE)
+	c.set_value("s","sound",sfx.sound); c.set_value("s","haptic",sfx.haptic); c.set_value("s","fx",shake_on); c.set_value("s","tempo",tempo); c.set_value("s","help",seen_help); c.save(SAVE)
 
 # ---------- camera : fits the table between HUD and screen bottom on any portrait ratio
 func _fit() -> void:
@@ -430,7 +430,7 @@ func _process(dt: float) -> void:
 		hint.visible = state == PLAY and sim.lane_ball() != null and queue.is_empty() and sim.pull < .05; hint.modulate.a = .65+.35*sin(view.clock*4)
 	if not quiet: _lights(); view.sync(sim, dt if state != PAUSE else 0.0, shake_on)
 	shown = lerpf(shown,score,1-exp(-dt*14)); if absf(shown-score) < 3: shown = score
-	l_score.text = fmt(int(shown)); l_mult.text = "×%d"%mult
+	l_score.text = fmt(int(shown)); l_mult.text = "×%d"%(mult*factor)
 	for i in dots.size(): dots[i].visible = i < balls_left
 	var it: float = l_info.get_meta("t",0.0) - dt; l_info.set_meta("t",it)
 	if it < 0 and state == PLAY: l_info.text = _mission_text() if not multiball or rules else "Jackpot: ram det røde mål"

@@ -5,6 +5,7 @@ extends RefCounted
 var g; var sim: ArenaSim; var v: ArenaView; var L: Dictionary; var T: Dictionary
 func init(main) -> void: g = main; sim = main.sim; v = main.view; L = main.L; T = main.T; v.rules = self; setup()
 func setup() -> void: pass                       # create nodes
+func gone() -> void: pass                        # the table is being replaced
 func start() -> void: pass                       # new game
 func ball() -> void: pass                        # new ball
 func event(_e: Array) -> void: pass

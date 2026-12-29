@@ -57,6 +57,26 @@ func _process(_d):
 	m._events(); r.tick(.01); ck("maskine: stroemsvigt stopper alt", r.power_t>0 and m.sim.off[4]==1 and m.sim.movers[0].speed==0.0)
 	bl = m.balls_left; for k in r.hp: m.sim.events.append(["el",0,Vector2.ZERO,5.0])
 	m._events(); ck("maskine: vogter slaaet", r.kills==1 and r.down_t>0 and m.balls_left==bl+1 and m.multiball); ticks(8); ck("maskine: MK 2 vaagner staerkere", r.level==2 and r.hp==10 and m.sim.off[1]==0)
+	# --- Blockforge
+	use("blockforge"); r = m.rules; L = m.L; ck("blok: foerste bane i menuen", Tables.ALL[0].id=="blockforge")
+	for q in L.ores: shoot(Vector2(q[0]+q[2]*.9,q[1]+q[3]*.9),Vector2(-q[2],-q[3])*12,60)
+	ck("blok: tre malme samler ressourcer", r.stage==1 and r.res==[1,1,1])
+	for i in 3: shoot(Vector2(L.bumpers[i][0],L.bumpers[i][1]+1.0),Vector2(0,-10),12)
+	ck("blok: mineraler udvindes", r.bumps>=3); for i in 15: m.sim.events.append(["bump",0,Vector2.ZERO,5.0])
+	m._events(); ck("blok: minen er fuld", r.bumps==15 and r.stage==1)
+	b = shoot(Vector2(1.5,9.0),Vector2(0,-14),60); ck("blok: vognen tager kuglen", b.layer==2); for i in 480*4: m.sim.step(); if b.layer==0: break
+	ck("blok: vognen afleverer til venstre", b.layer==0 and b.p.y>12.5 and b.p.x<-2.5); m._events(); ck("blok: vaerkstedet aabner", r.stage==2 and r.res==[3,3,3])
+	for q in L.forge: shoot(Vector2(q[0],q[1]+1.0),Vector2(0,-14),60)
+	ck("blok: energikerne giver x2", r.stage==3 and m.factor==2 and r.crafted==1); ticks(31); ck("blok: x2 slutter", m.factor==1)
+	shoot(Vector2(-4.25,7.9),Vector2(0,-22),50); ck("blok: venstre bane", r.ways[0]); shoot(Vector2(3.42,7.9),Vector2(0,-22),50); ck("blok: hoejre bane", r.ways[1])
+	b = shoot(Vector2(1.5,9.0),Vector2(0,-14),60); for i in 480*4: m.sim.step(); if b.layer==0: break
+	m._events(); ck("blok: nat efter tre baner", r.stage==4 and r.night_to==1.0); ticks(61); ck("blok: solopgang naar tiden er gaaet", r.night_to==0.0 and r.stage==4); ticks(8); ck("blok: natten kommer igen", r.night_to==1.0)
+	bl = m.balls_left; for q in L.lanterns: shoot(Vector2(q[0]+q[2]*1.0,q[1]+q[3]*1.0),Vector2(-q[2],-q[3])*13,50)
+	ck("blok: lanterner giver ekstra kugle", r.stage==5 and m.balls_left==bl+1)
+	for k in 3: m.sim.events.append(["el",r.blink[k],Vector2.ZERO,5.0])
+	m._events(); ck("blok: kernen vaagner med multikugle", r.core_up and m.multiball and m.queue.size()==2 and m.sim.movers[0].on)
+	shoot(Vector2(L.core[0],L.core[1]+1.4),Vector2(0,-14),60); ck("blok: kernen giver jackpot", r.jackpots>=1)
+	m.multiball=false; r.tick(.01); ck("blok: naeste verden", r.world==2 and r.stage==0 and not m.sim.movers[0].on)
 	# --- shared
 	for i in 6: m.extras=3; bl = m.balls_left; m._extra(); if m.balls_left!=bl: ck("loft paa ekstra kugler",false)
 	ck("loft paa ekstra kugler", m.balls_left==bl)
@@ -65,4 +85,4 @@ func _process(_d):
 		m.set_table(i); m._new_game(); for q in 200: m._process(1.0/60)
 		m._pause(); m._help(false); m._scores(); m._menu(); m._new_game(); m.score=1000+i; m._game_over()
 	m.tops={}; m._load(); var good := true; for i in Tables.ALL.size(): good = good and (1000+i) in m.tops[Tables.ALL[i].id]
-	ck("seks separate rekordlister gemmes", good); quit(); return true
+	ck("syv separate rekordlister gemmes", good); quit(); return true

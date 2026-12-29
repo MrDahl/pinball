@@ -42,7 +42,7 @@ var balls: Array[Ball] = []
 var events: Array = []
 var up := 0.0; var rest := 0.0; var flen := 1.7
 var pull := 0.0
-var kick_on := [true,true]
+var kick_on := [true,true]; var kick_to := Vector2(7,-21)      # speed of a rescued ball as it leaves the outlane
 var holes: Array = []; var spinners: Array = []; var spin_w := [0.0,0.0]; var spin_a := [0.0,0.0]
 var drop_down := [false,false,false]; var post := Vector2.ZERO; var post_r := .13; var post_on := false
 var hole_open_at := 0.0; var hole_rest := Tuning.HOLE_REST
@@ -89,6 +89,7 @@ func _init(L: Dictionary) -> void:
 	for q in L.get("flips",[]):          # extra flippers: x, y, side, length, rest, up
 		var f := Flipper.new(); f.piv = Vector2(q[0],q[1]); f.side = q[2]; f.len = q[3]; f.rest = deg_to_rad(q[4]); f.up = deg_to_rad(q[5]); f.a = f.rest; flips.append(f)
 	var ne := int(L.get("elements",0)); off.resize(ne); ehp.resize(ne); ekick.resize(ne); ehp.fill(-1)
+	if L.has("kick_to"): kick_to = Vector2(L.kick_to[0],L.kick_to[1])
 	if L.has("launch"): lmin = L.launch[0]; lmax = L.launch[1]
 
 func add_ball(p: Vector2, v := Vector2.ZERO) -> Ball:
@@ -200,7 +201,7 @@ func _table(b: Ball, dt: float) -> void:
 	b.p += b.v*dt
 	# a rescued ball is steered towards the middle as it leaves the outlane
 	if b.kicked != 0.0 and b.p.y < 13.62:
-		b.v = Vector2(b.kicked*7.0,-21.0*lspd); b.kicked = 0.0
+		b.v = Vector2(b.kicked*kick_to.x,kick_to.y*lspd); b.kicked = 0.0
 	# ramp mouth
 	if y0 >= path[0].y and b.p.y < path[0].y and absf(b.p.x-path[0].x) < .63 and b.v.y < 0.0:
 		b.layer = 1; b.s = 0.0; b.si = 0; b.full = false; events.append(["ramp_in",0,b.p,b.v.length()]); return

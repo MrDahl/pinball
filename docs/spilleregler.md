@@ -57,6 +57,24 @@ Rampe, kredsløb og ormehul lige efter hinanden giver combo: det andet skud tæl
 
 Lander og UFO giver 500 point pr. slag og er tilbage efter 14 sekunder.
 
+## Blockforge
+
+Saml ressourcer, smed en energikerne, og overlev natten. De seks missioner kommer i fast rækkefølge, og lysene rundt om skakten viser, hvor langt du er.
+
+| Mission | Opgave | Belønning |
+| --- | --- | --- |
+| Saml ressourcer | Ram træ, sten og krystal til venstre | 2.500 |
+| Mineekspedition | Ram mineralerne 15 gange, og skyd op i minen | 5.000 |
+| Værkstedet | Ram de tre luger | Alt ×2 i 30 sekunder |
+| Nye horisonter | Skyd venstre bane, højre bane og minebanen | 10.000 |
+| Overlev natten | Tænd tre lanterner på 60 sekunder | Ekstra kugle (10.000 point, når loftet er nået) |
+| Den gamle kerne | Ram de tre blinkende mål | 25.000, multikugle og 5.000 pr. slag på kernen |
+
+- Slag på mineralerne tæller med til mineekspeditionen, mens du samler ressourcer.
+- Malmene giver ressourcer hele tiden. Med 3 af hver får du en ekstra energikerne: 5.000 point.
+- Når natten slipper op, bliver det kort dag, og så kan du prøve igen. Fra andet forsøg bliver tændte lanterner ved med at lyse.
+- Efter multikuglen begynder næste verden, og multiplikatoren stiger.
+
 ## Neonbyen
 
 Riv muren ned, klods for klods.

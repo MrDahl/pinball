@@ -12,7 +12,8 @@ func toys():
 		if q.has("rules"): continue
 		var kinds := {}; for x in q.missions: kinds[x[0]] = true
 		ck(q.name+": ni forskellige missioner, storm sidst", q.missions.size()==9 and kinds.size()==9 and q.missions[8][0]==Tables.STORM)
-	for tb in [1,2]:
+	for id in ["moon","mars"]:
+		var tb: int = Tables.ALL.find_custom(func(q): return q.id==id)
 		m.set_table(tb); m._new_game(); m._set_mission(2); ck(m.T.name+": figur-mission", m.mk==Tables.TOY and m.sim.toy_on)
 		var need: int = m.sim.toy_goal
 		for k in need:
@@ -24,16 +25,16 @@ func toys():
 			m.sim.balls[0].p = Vector2(4.39,17.4); m.sim.balls[0].v = Vector2.ZERO
 			m._events()
 		ck(m.T.toy+": mission klaret", m.mission==3 and m.m_total==1 and m.toy_t>0)
-		if tb==1: for i in 1200: m.sim.step()
-		if tb==1: ck("landeren staar paa pladsen", m.sim.toy_p.distance_to(Vector2(m.L.cx,12.75))<.02)
+		if id=="moon": for i in 1200: m.sim.step()
+		if id=="moon": ck("landeren staar paa pladsen", m.sim.toy_p.distance_to(Vector2(m.L.cx,12.75))<.02)
 		else: ck("UFO'en er vaek", not m.sim.toy_on)
 		m.toy_t=.01; m._process(.03); ck(m.T.toy+" kommer igen", m.sim.toy_on and m.sim.toy_hits==0)
 		for k in 9: m._set_mission(k); m._mission_text()
-	m.tops = {space=[500],moon=[300],mars=[]}; m.set_table(1); ck("rekord pr. bane", m.best==300); m._store(); m.tops = {}; m._load(); ck("bane og rekorder huskes", m.tb==1 and m.tops.space==[500] and m.tops.moon==[300]); m._menu()
+	m.tops = {space=[500],moon=[300],mars=[]}; m.set_table(Tables.ALL.find_custom(func(q): return q.id=="moon")); ck("rekord pr. bane", m.best==300); m._store(); m.tops = {}; m._load(); ck("rekorder huskes", m.tops.space==[500] and m.tops.moon==[300]); m._menu()
 func _process(_d):
 	fr += 1
 	if fr == 3:
-		m.sfx.sound = false; toys(); m.set_table(0); m.top = []; m.best = 0; m._new_game()
+		m.sfx.sound = false; toys(); m.set_table(Tables.ALL.find_custom(func(q): return q.id=="space")); m.top = []; m.best = 0; m._new_game()
 		# input checks
 		touch(0,200,1500,true); ck("venstre flipper",m.sim.flips[0].on and not m.sim.flips[1].on)
 		m.sim.balls[0].p = Vector2(0,10); touch(1,900,1500,true); ck("begge samtidig",m.sim.flips[0].on and m.sim.flips[1].on)
@@ -81,7 +82,7 @@ func _process(_d):
 		games += 1; scores.append(m.score); log["M%d"%m.m_total]=log.get("M%d"%m.m_total,0)+1; print("PRINT spil ",games," score ",m.score," sek ",fr/60-t0," missioner ",m.m_total," kugler ",m.ball_no-1); log["sek"]=log.get("sek",0)+fr/60-t0; t0=fr/60; 
 		if games >= int(OS.get_environment("GAMES") if OS.has_environment("GAMES") else "10"):
 			scores.sort(); print("PRINT scores ",scores," max kugler samtidig ",maxb," frames ",fr)
-			var c := ConfigFile.new(); c.load("user://kredsloeb.cfg"); ck("top 10 gemt",c.get_value("s","top" if m.tb==0 else "top_"+m.T.id)==m.top and m.top.size()==mini(games,10) and m.top[0]==scores[-1]); print("PRINT ",log); quit()
+			var c := ConfigFile.new(); c.load("user://kredsloeb.cfg"); ck("top 10 gemt",c.get_value("s","top" if m.T.id=="space" else "top_"+m.T.id)==m.top and m.top.size()==mini(games,10) and m.top[0]==scores[-1]); print("PRINT ",log); quit()
 		else: m._new_game()
 		return false
 	if m.state != 1: return false

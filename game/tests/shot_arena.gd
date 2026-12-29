@@ -14,8 +14,11 @@ func _process(_d):
 	if n == 26:
 		if t == "neon": for i in [3,9,10,11,12,18,19,20,8]: m.sim.ehp[i] = 1; m.sim.off[i] = 1
 		if t == "neon": m.rules.letters = [true,true,false,false]; m.rules.fire_t = 5.0
+		if t == "blockforge": m.rules.res = [3,2,1]; m.rules._stage(4); m.rules.lan = [true,false,true]
 		if t == "forest": m.rules._apply(3)
 		if t == "machine": for i in [1,2,3]: m.sim.off[i] = 1
 		if t == "machine": m.rules.hp = 3; m.rules.armour_t = 20
-	if n == 100: snap("b"); quit()
+	if n == 100: snap("b")
+	if n == 101 and t == "blockforge": m.rules._stage(5); m.rules._wake(); m.sim.balls[0].p = Vector2(1.5,7.2); m.sim.balls[0].v = Vector2(0,-14)
+	if n == 160: snap("c"); quit()
 	return false

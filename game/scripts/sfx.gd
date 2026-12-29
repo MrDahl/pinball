@@ -3,7 +3,7 @@ extends Node
 var pool: Array[AudioStreamPlayer] = []; var st := {}; var roll: AudioStreamPlayer
 var sound := true; var haptic := true; var last_v := 0; var nxt := 0; var last := {}
 func _ready() -> void:
-	for n in ["flip","flop","bump","mini","sling","target","lane","wall","ramp","orbit","launch","bonus","multi","jackpot","drain","over","save","spin","drop","hole","eject","star","ufo","radio","landed","crash","brick","power","zap","clank","boss","boom","croak","splash","wood","season","chirp"]:
+	for n in ["flip","flop","bump","mini","sling","target","lane","wall","ramp","orbit","launch","bonus","multi","jackpot","drain","over","save","spin","drop","hole","eject","star","ufo","radio","landed","crash","brick","power","zap","clank","boss","boom","croak","splash","wood","season","chirp","pick","cart","dusk","dawn","forge","core"]:
 		st[n] = load("res://assets/common/%s.wav" % n)
 	for i in 14:
 		var p := AudioStreamPlayer.new(); add_child(p); pool.append(p)

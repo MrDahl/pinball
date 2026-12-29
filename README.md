@@ -1,6 +1,6 @@
 # Kredsløb
 
-Et stiliseret 3D-flipperspil med seks baner: Rummet, Månen, Mars, Neonbyen, Skoven og Maskinen til Android i højformat, lavet i Godot 4.4 og GDScript. Spilles helt offline, uden reklamer og konti. Appen bruger kun internettet, når du selv trykker på "Se efter opdateringer".
+Et stiliseret 3D-flipperspil til Android i højformat med syv baner: Blockforge, Rummet, Skoven, Månen, Maskinen, Neonbyen og Mars, lavet i Godot 4.4 og GDScript. Spilles helt offline, uden reklamer og konti. Appen bruger kun internettet, når du selv trykker på "Se efter opdateringer".
 
 Af Marc Sonne Dahl, bygget sammen med Claude.
 
@@ -46,7 +46,7 @@ Knappen "Se efter opdateringer" i spillets indstillinger spørger GitHub efter d
 | `game/scripts/tables.gd` | Banernes navne, farver og missioner. |
 | `game/scripts/main.gd` | Regler, missioner, touch og menuer. |
 | `game/scripts/table_view.gd` | Alt det, man ser på banen. |
-| `game/scripts/arena/` | Neonbyen, Skoven og Maskinen: ekstra fysik og én regelfil pr. bane. |
+| `game/scripts/arena/` | Blockforge, Skoven, Maskinen og Neonbyen: ekstra fysik og én regelfil pr. bane. |
 | `game/scripts/updater.gd` | Spørger GitHub efter nye versioner. |
 | `game/scripts/sfx.gd` | Lyd og vibration. |
 | `game/tests/` | Automatiske tests og en bot, der spiller hele spil. |
@@ -57,7 +57,7 @@ Fysikken er skrevet til spillet og bruger ikke Godots indbyggede. Den regner i f
 ### Ændr banen
 
 `tools/layout.py` er kilden til både kollisioner og 3D-modeller, så de altid passer sammen.
-Hver bane har sin egen mappe i `game/assets/`. Rummet, Månen og Mars laves af `layout.py`, `meshes.py` og `art_themes.py`. Neonbyen, Skoven og Maskinen laves af `arena.py`, og deres spilleregler ligger i `game/scripts/arena/`. Alle baner har en post i `tables.gd`.
+Hver bane har sin egen mappe i `game/assets/`. Rummet, Månen og Mars laves af `layout.py`, `meshes.py` og `art_themes.py`. Blockforge, Skoven, Maskinen og Neonbyen laves af `arena.py` (Blockforges figurer og banekunst ligger i `blockforge.py`), og deres spilleregler ligger i `game/scripts/arena/`. Alle baner har en post i `tables.gd`, og rækkefølgen dér er rækkefølgen i menuen. Den første bane vises, når appen åbner.
 
 ```
 pip install numpy scipy shapely mapbox_earcut cairosvg pillow
