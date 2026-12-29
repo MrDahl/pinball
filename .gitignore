@@ -1,0 +1,8 @@
+.godot/
+__pycache__/
+android/
+*.apk
+*.idsig
+*.keystore
+*.jks
+export_credentials.cfg
