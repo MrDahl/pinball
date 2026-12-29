@@ -1,6 +1,6 @@
 # Kredsløb
 
-Et stiliseret 3D-flipperspil med seks baner: Rummet, Månen, Mars, Neonbyen, Skoven og Maskinen til Android i højformat, lavet i Godot 4.4 og GDScript. Helt offline, uden reklamer og konti.
+Et stiliseret 3D-flipperspil med seks baner: Rummet, Månen, Mars, Neonbyen, Skoven og Maskinen til Android i højformat, lavet i Godot 4.4 og GDScript. Spilles helt offline, uden reklamer og konti. Appen bruger kun internettet, når du selv trykker på "Se efter opdateringer".
 
 Af Marc Sonne Dahl, bygget sammen med Claude.
 
@@ -29,6 +29,14 @@ Alle regler står i [docs/spilleregler.md](docs/spilleregler.md).
 
 En app kan kun opdateres med en APK, der er signeret med samme nøgle som den installerede.
 
+## Udgiv en ny version
+
+Knappen "Se efter opdateringer" i spillets indstillinger spørger GitHub efter den nyeste udgivelse og åbner filen i browseren.
+
+1. Hæv `version/code` og `version/name` i `game/export_presets.cfg` og `config/version` i `game/project.godot`. De to versionsnavne skal være ens.
+2. Byg APK'en med samme signeringsnøgle som før.
+3. Lav en udgivelse under Releases med et tag som `v0.8`, og vedhæft APK'en. Den må ikke være markeret som "pre-release", for så finder appen den ikke.
+
 ## Projektets opbygning
 
 | Sti | Indhold |
@@ -39,6 +47,7 @@ En app kan kun opdateres med en APK, der er signeret med samme nøgle som den in
 | `game/scripts/main.gd` | Regler, missioner, touch og menuer. |
 | `game/scripts/table_view.gd` | Alt det, man ser på banen. |
 | `game/scripts/arena/` | Neonbyen, Skoven og Maskinen: ekstra fysik og én regelfil pr. bane. |
+| `game/scripts/updater.gd` | Spørger GitHub efter nye versioner. |
 | `game/scripts/sfx.gd` | Lyd og vibration. |
 | `game/tests/` | Automatiske tests og en bot, der spiller hele spil. |
 | `tools/` | Python-scripts, der laver bane, 3D-modeller, banekunst og lyde. |

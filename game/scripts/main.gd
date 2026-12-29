@@ -16,7 +16,7 @@ var title_f: Font; var text_f: Font; var hud_h := 260.0; var cam0 := Vector3.ZER
 var mission := 0; var m_prog := 0; var m_done := 0; var m_total := 0; var orb_side := [false,false]; var storm := 0.0
 var safe_test := -1.0          # tests fake the camera cut-out with this
 var MISS: Array = Tables.ALL[0].missions; var mk := 0      # mk = kind of the current mission
-var tb := 0; var T: Dictionary = Tables.ALL[0]; var tops := {}; var env: Environment; var toy_t := 0.0; var rules: ArenaRules; var factor := 1; var extras := 0; var quiet := false      # quiet: tests skip all drawing
+var tb := 0; var T: Dictionary = Tables.ALL[0]; var tops := {}; var env: Environment; var toy_t := 0.0; var rules: ArenaRules; var factor := 1; var extras := 0; var updater: Updater; var upd := {}; var quiet := false      # quiet: tests skip all drawing
 const RANKS := ["Raketlærling","Raketsvend","Raketmester","Planetmester","Solmester","Galaksemester"]
 const TEMPO_NAMES := ["rolig","normal","hurtig"]
 var tempo := 1; var stars := [false,false,false,false,false]; var star_save := true; var post_t := 0.0; var drop_t := 0.0; var holes := 0; var spins := 0
@@ -24,7 +24,7 @@ const SAVE := "user://kredsloeb.cfg"
 
 func _ready() -> void:
 	title_f = load("res://assets/common/title.woff2"); text_f = load("res://assets/common/text.woff2")
-	sfx = Sfx.new(); add_child(sfx); _load(); env = Environment.new(); env.background_mode = Environment.BG_COLOR
+	sfx = Sfx.new(); add_child(sfx); updater = Updater.new(); add_child(updater); updater.done.connect(_update_result); _load(); env = Environment.new(); env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_energy = .42
 	var sky := Sky.new(); var pan := PanoramaSkyMaterial.new(); pan.panorama = load("res://assets/common/studio.png"); sky.sky_material = pan; env.sky = sky; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
@@ -148,7 +148,25 @@ func _settings(back: Callable) -> void:
 	_btn(v,"Lyd: "+("til" if sfx.sound else "fra"),func(): sfx.sound = not sfx.sound; _store(); _settings(back))
 	_btn(v,"Vibration: "+("til" if sfx.haptic else "fra"),func(): sfx.haptic = not sfx.haptic; _store(); _settings(back))
 	_btn(v,"Rystelser og blink: "+("til" if shake_on else "fra"),func(): shake_on = not shake_on; _store(); _settings(back))
-	_gap(v,20); _btn(v,"Tilbage",back,true)
+	_btn(v,"Se efter opdateringer",_updates.bind(back))
+	_gap(v,20); _btn(v,"Tilbage",back,true); _mid(_lab(v,"Version "+Updater.current(),36,Color("cfc6f5")))
+func _updates(back: Callable) -> void:
+	var v := _sheet(.86); _mid(_lab(v,"Opdatering",76,Color("fff1d6"),title_f)); _gap(v,20)
+	var l := _mid(_lab(v,"Spørger GitHub ...",46)); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 760
+	var slot := VBoxContainer.new(); slot.add_theme_constant_override("separation",30); v.add_child(slot)
+	_gap(v,20); _btn(v,"Tilbage",func(): updater.cancel(); _settings(back))
+	upd = {l=l,slot=slot,back=back}; updater.check()
+func _update_result(q: Dictionary) -> void:
+	if not is_instance_valid(upd.get("l")) or upd.l.is_queued_for_deletion(): return      # the player has left the screen
+	match q.state:
+		"new":
+			upd.l.text = "Version %s er klar. Du har %s.\n\nHent filen (%d MB), og tryk på den for at installere. Dine rekorder bliver." % [q.version,Updater.current(),ceili(q.mb)]
+			_btn(upd.slot,"Hent",OS.shell_open.bind(q.url),true)
+		"latest": upd.l.text = "Du har den nyeste version (%s)." % Updater.current()
+		"none": upd.l.text = "Der er ingen ny version at hente endnu."
+		_:
+			upd.l.text = "Kunne ikke få forbindelse til GitHub. Tjek internettet, og prøv igen."
+			_btn(upd.slot,"Prøv igen",_updates.bind(upd.back),true)
 func _pause() -> void:
 	if state != PLAY and state != PAUSE: return
 	state = PAUSE; _release_all(); sfx.rolling(0); hint.visible = false
