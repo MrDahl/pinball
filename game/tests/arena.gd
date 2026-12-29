@@ -60,6 +60,7 @@ func _process(_d):
 	# --- shared
 	for i in 6: m.extras=3; bl = m.balls_left; m._extra(); if m.balls_left!=bl: ck("loft paa ekstra kugler",false)
 	ck("loft paa ekstra kugler", m.balls_left==bl)
+	m.tops={}      # start from empty lists: old bot scores would push the test scores out of the top 10
 	for i in Tables.ALL.size():
 		m.set_table(i); m._new_game(); for q in 200: m._process(1.0/60)
 		m._pause(); m._help(false); m._scores(); m._menu(); m._new_game(); m.score=1000+i; m._game_over()
