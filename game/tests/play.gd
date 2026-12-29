@@ -7,10 +7,32 @@ func touch(i,x,y,p,c := false):
 	var e := InputEventScreenTouch.new(); e.index=i; e.position=Vector2(x,y); e.pressed=p; e.canceled=c; m._input(e)
 func drag(i,x,y): var e := InputEventScreenDrag.new(); e.index=i; e.position=Vector2(x,y); m._input(e)
 func ck(n,v): print("PRINT ", "OK   " if v else "FAIL ", n)
+func toys():
+	for q in Tables.ALL:
+		var kinds := {}; for x in q.missions: kinds[x[0]] = true
+		ck(q.name+": ni forskellige missioner, storm sidst", q.missions.size()==9 and kinds.size()==9 and q.missions[8][0]==Tables.STORM)
+	for tb in [1,2]:
+		m.set_table(tb); m._new_game(); m._set_mission(2); ck(m.T.name+": figur-mission", m.mk==Tables.TOY and m.sim.toy_on)
+		var need: int = m.sim.toy_goal
+		for k in need:
+			for i in 700:                       # let the figure move, then shoot straight at it
+				m.sim.step()
+			m.sim.balls[0].layer=0; m.sim.balls[0].p = m.sim.toy_p+Vector2(0,m.sim.toy_r+.5); m.sim.balls[0].v = Vector2(m.sim.toy_v.x,-15)
+			for i in 40: m.sim.step()
+			ck("%s: slag %d taeller" % [m.T.toy,k+1], m.sim.toy_hits==k+1)
+			m.sim.balls[0].p = Vector2(4.39,17.4); m.sim.balls[0].v = Vector2.ZERO
+			m._events()
+		ck(m.T.toy+": mission klaret", m.mission==3 and m.m_total==1 and m.toy_t>0)
+		if tb==1: for i in 1200: m.sim.step()
+		if tb==1: ck("landeren staar paa pladsen", m.sim.toy_p.distance_to(Vector2(m.L.cx,12.75))<.02)
+		else: ck("UFO'en er vaek", not m.sim.toy_on)
+		m.toy_t=.01; m._process(.03); ck(m.T.toy+" kommer igen", m.sim.toy_on and m.sim.toy_hits==0)
+		for k in 9: m._set_mission(k); m._mission_text()
+	m.tops = {space=[500],moon=[300],mars=[]}; m.set_table(1); ck("rekord pr. bane", m.best==300); m._store(); m.tops = {}; m._load(); ck("bane og rekorder huskes", m.tb==1 and m.tops.space==[500] and m.tops.moon==[300]); m._menu()
 func _process(_d):
 	fr += 1
 	if fr == 3:
-		m.sfx.sound = false; m.top = []; m.best = 0; m._new_game()
+		m.sfx.sound = false; toys(); m.set_table(0); m.top = []; m.best = 0; m._new_game()
 		# input checks
 		touch(0,200,1500,true); ck("venstre flipper",m.sim.flips[0].on and not m.sim.flips[1].on)
 		m.sim.balls[0].p = Vector2(0,10); touch(1,900,1500,true); ck("begge samtidig",m.sim.flips[0].on and m.sim.flips[1].on)
@@ -51,13 +73,14 @@ func _process(_d):
 		m.post_t=.01; m._process(.03); ck("midterpael saenkes igen",not m.sim.post_on)
 		m._new_game(); m._skip_mission(); ck("violet maal skifter mission",m.mission==1)
 		m.ramp_lit=true; m.sim.events.append(["ramp",0,Vector2.ZERO,0.0]); m._events(); ck("rampe starter multikugle",m.multiball and m.queue.size()==2)
-		m._new_game(); return false
+		for i in 3: if Tables.ALL[i].id == (OS.get_environment("TABLE") if OS.has_environment("TABLE") else "space"): m.set_table(i)
+		m.top = []; m.best = 0; print("PRINT bane: ",m.T.name); m._new_game(); return false
 	if fr < 5: return false
 	if m.state == 3:
 		games += 1; scores.append(m.score); log["M%d"%m.m_total]=log.get("M%d"%m.m_total,0)+1; print("PRINT spil ",games," score ",m.score," sek ",fr/60-t0," missioner ",m.m_total," kugler ",m.ball_no-1); log["sek"]=log.get("sek",0)+fr/60-t0; t0=fr/60; 
-		if games >= 12:
+		if games >= int(OS.get_environment("GAMES") if OS.has_environment("GAMES") else "10"):
 			scores.sort(); print("PRINT scores ",scores," max kugler samtidig ",maxb," frames ",fr)
-			var c := ConfigFile.new(); c.load("user://kredsloeb.cfg"); ck("top 10 gemt",c.get_value("s","top")==m.top and m.top.size()==10 and m.top[0]==scores[-1]); print("PRINT ",log); quit()
+			var c := ConfigFile.new(); c.load("user://kredsloeb.cfg"); ck("top 10 gemt",c.get_value("s","top" if m.tb==0 else "top_"+m.T.id)==m.top and m.top.size()==mini(games,10) and m.top[0]==scores[-1]); print("PRINT ",log); quit()
 		else: m._new_game()
 		return false
 	if m.state != 1: return false

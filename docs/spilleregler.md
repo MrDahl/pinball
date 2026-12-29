@@ -1,8 +1,12 @@
 # Spilleregler
 
+Vælg bane med pilene i hovedmenuen. Hver bane har sine egne missioner og sin egen rekordliste.
+
 Du har tre kugler. Kugleredningen er tændt de første 15 sekunder efter hver affyring.
 
 ## Missioner
+
+Tabellen viser banen Rummet. Månen og Mars har samme slags opgaver i en anden rækkefølge og med egne navne, og Turbine er byttet ud med banens egen figur.
 
 Den aktive mission står under pointtallet. Hver mission giver 10.000 point gange multiplikatoren.
 
@@ -40,6 +44,18 @@ Den aktive mission står under pointtallet. Hver mission giver 10.000 point gang
 | Jackpot | 25.000 |
 
 Rampe, kredsløb og ormehul lige efter hinanden giver combo: det andet skud tæller dobbelt, det tredje tredobbelt og så videre.
+
+## Månen
+
+- Tyngdekraften er 20 % lavere, så kuglen svæver mere.
+- **Landeren:** hvert slag skubber den et trin ned mod landingspladsen. Fem slag, og den lander, og flaget rejser sig: 7.500 point.
+
+## Mars
+
+- **UFO'en:** flyver frem og tilbage midt på banen. Tre slag skyder den ned: 7.500 point.
+- **Rumvæsnerne:** tre grønne faldmål i reden under rampen.
+
+Lander og UFO giver 500 point pr. slag og er tilbage efter 14 sekunder.
 
 ## Særlige funktioner
 

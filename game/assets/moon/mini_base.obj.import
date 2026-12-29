@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://fu2ese0hac2b"
+path="res://.godot/imported/mini_base.obj-2a1418e37482f25fc93c048d4376788f.mesh"
+
+[deps]
+
+files=["res://.godot/imported/mini_base.obj-2a1418e37482f25fc93c048d4376788f.mesh"]
+
+source_file="res://assets/moon/mini_base.obj"
+dest_files=["res://.godot/imported/mini_base.obj-2a1418e37482f25fc93c048d4376788f.mesh", "res://.godot/imported/mini_base.obj-2a1418e37482f25fc93c048d4376788f.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

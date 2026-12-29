@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://dfykplr0mjuf8"
+path="res://.godot/imported/slingL.obj-05f0de80564239ed0dd8d57a5b1084ff.mesh"
+
+[deps]
+
+files=["res://.godot/imported/slingL.obj-05f0de80564239ed0dd8d57a5b1084ff.mesh"]
+
+source_file="res://assets/mars/slingL.obj"
+dest_files=["res://.godot/imported/slingL.obj-05f0de80564239ed0dd8d57a5b1084ff.mesh", "res://.godot/imported/slingL.obj-05f0de80564239ed0dd8d57a5b1084ff.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

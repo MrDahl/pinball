@@ -3,12 +3,12 @@ extends Node
 var pool: Array[AudioStreamPlayer] = []; var st := {}; var roll: AudioStreamPlayer
 var sound := true; var haptic := true; var last_v := 0; var nxt := 0; var last := {}
 func _ready() -> void:
-	for n in ["flip","flop","bump","mini","sling","target","lane","wall","ramp","orbit","launch","bonus","multi","jackpot","drain","over","save","spin","drop","hole","eject","star"]:
-		st[n] = load("res://assets/%s.wav" % n)
+	for n in ["flip","flop","bump","mini","sling","target","lane","wall","ramp","orbit","launch","bonus","multi","jackpot","drain","over","save","spin","drop","hole","eject","star","ufo","radio","landed","crash"]:
+		st[n] = load("res://assets/common/%s.wav" % n)
 	for i in 14:
 		var p := AudioStreamPlayer.new(); add_child(p); pool.append(p)
 	roll = AudioStreamPlayer.new(); add_child(roll)
-	var r: AudioStreamWAV = load("res://assets/roll.wav"); r.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	var r: AudioStreamWAV = load("res://assets/common/roll.wav"); r.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	r.loop_begin = 0; r.loop_end = int(r.get_length()*r.mix_rate) - 8; roll.stream = r; roll.volume_db = -80
 func play(n: String, db := 0.0, pv := .05) -> void:
 	if not sound: return

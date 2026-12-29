@@ -42,6 +42,9 @@ var kick_on := [true,true]
 var holes: Array = []; var spinners: Array = []; var spin_w := [0.0,0.0]; var spin_a := [0.0,0.0]
 var drop_down := [false,false,false]; var post := Vector2.ZERO; var post_r := .13; var post_on := false
 var hole_open_at := 0.0; var hole_rest := Tuning.HOLE_REST
+# table specifics
+var grav := 1.0; var lspd := 1.0; var s_full := 6.6; var eject: Array = []
+var toy := ""; var toy_pts: Array = []; var toy_r := .5; var toy_p := Vector2.ZERO; var toy_v := Vector2.ZERO; var toy_on := false; var toy_hits := 0; var toy_goal := 1
 var t := 0.0
 var rng := RandomNumberGenerator.new()
 
@@ -66,6 +69,11 @@ func _init(L: Dictionary) -> void:
 	for s in L.sensors: sensors.append([s[0], Vector2(s[1],s[2]), float(s[3])])
 	for h in L.holes: holes.append(Vector2(h[0],h[1]))
 	for s in L.spinners: spinners.append(Vector2(s[0],s[1]))
+	grav = L.grav; lspd = sqrt(grav); s_full = L.sfull; eject = L.eject
+	if L.toy.has("kind"):
+		toy = L.toy.kind; toy_r = L.toy.r; toy_on = true
+		for q in L.toy.pts: toy_pts.append(Vector2(q[0],q[1]))
+		toy_p = toy_pts[0]; toy_goal = toy_pts.size()-1 if toy == "lander" else 3
 	post = Vector2(L.cpost[0],L.cpost[1]); post_r = L.cpost[2]
 	rest = deg_to_rad(L.rest); up = deg_to_rad(L.up); flen = L.flen
 	for sd in [1.0,-1.0]:
@@ -82,7 +90,7 @@ func lane_ball() -> Ball:
 func launch(power: float) -> bool:
 	var ok := false
 	for b in balls:
-		if in_lane(b): b.v = Vector2(0,-lerpf(Tuning.LAUNCH_MIN,Tuning.LAUNCH_MAX,power)); ok = true
+		if in_lane(b): b.v = Vector2(0,-lerpf(Tuning.LAUNCH_MIN,Tuning.LAUNCH_MAX,power)*lspd); ok = true
 	pull = 0.0
 	return ok
 
@@ -102,6 +110,11 @@ func step(dt := Tuning.DT) -> void:
 		var n0 := floori(spin_a[i]/PI); spin_a[i] += spin_w[i]*dt; spin_w[i] *= 1.0-1.15*dt
 		if floori(spin_a[i]/PI) != n0: events.append(["spin",i,spinners[i],absf(spin_w[i])])
 		if absf(spin_w[i]) < 1.2: spin_w[i] = 0.0; spin_a[i] = roundf(spin_a[i]/PI)*PI
+	if toy != "":
+		var tp := toy_p
+		if toy == "ufo": toy_p = toy_pts[0].lerp(toy_pts[1], .5-.5*cos(t*.85))
+		else: toy_p = toy_p.move_toward(toy_pts[mini(toy_hits,toy_goal)], 2.2*dt)
+		toy_v = (toy_p-tp)/dt
 	var gone: Array = []
 	for b in balls:
 		if b.hold > 0.0:
@@ -138,7 +151,7 @@ func step(dt := Tuning.DT) -> void:
 ## The ball leaves through the other wormhole: up into the bumpers on the left, towards the left flipper on the right.
 func _eject(b: Ball) -> void:
 	b.hold = 0.0; b.hole = 1 - b.hole; b.p = holes[b.hole]; b.orbit = ""
-	b.v = Vector2(rng.randf_range(-.6,1.2),-18.5) if b.hole == 0 else Vector2(-5.2,7.0)+Vector2(rng.randf_range(-.5,.5),0)
+	b.v = Vector2(eject[b.hole][0]+rng.randf_range(-.6,.6), eject[b.hole][1])*lspd
 	events.append(["eject",b.hole,b.p,0.0])
 
 func _stuck(b: Ball, dt: float) -> void:
@@ -162,13 +175,13 @@ func _ready_hit(b: Ball, id: int, d := .12) -> bool:
 	b.cool[id] = t; return true
 
 func _table(b: Ball, dt: float) -> void:
-	b.v.y += Tuning.GRAVITY*dt
+	b.v.y += Tuning.GRAVITY*grav*dt
 	b.v *= 1.0 - Tuning.DRAG*dt
 	var y0 := b.p.y
 	b.p += b.v*dt
 	# a rescued ball is steered towards the middle as it leaves the outlane
 	if b.kicked != 0.0 and b.p.y < 13.62:
-		b.v = Vector2(b.kicked*7.0,-21.0); b.kicked = 0.0
+		b.v = Vector2(b.kicked*7.0,-21.0*lspd); b.kicked = 0.0
 	# ramp mouth
 	if y0 >= path[0].y and b.p.y < path[0].y and absf(b.p.x-path[0].x) < .63 and b.v.y < 0.0:
 		b.layer = 1; b.s = 0.0; b.si = 0; b.full = false; events.append(["ramp_in",0,b.p,b.v.length()]); return
@@ -206,6 +219,14 @@ func _table(b: Ball, dt: float) -> void:
 				var kv := Tuning.BUMP_V if i<3 else Tuning.MINI_V
 				b.v += n.rotated(rng.randf_range(-.05,.05))*maxf(0.0, kv - b.v.dot(n))
 				if _ready_hit(b,100+i,.08): events.append(["bump",i,b.p,imp])
+	if toy_on:
+		var td := b.p - toy_p; var tr := toy_r + R
+		if td.length_squared() < tr*tr and td.length_squared() > 1e-9:
+			var tn := td.normalized(); b.p = toy_p + tn*tr
+			var ti := _hit(b, tn, .6, toy_v)
+			if ti > 1.5 and _ready_hit(b,90,.4):
+				if toy_hits < toy_goal: toy_hits += 1; events.append(["toy",toy_hits,b.p,ti])
+				else: events.append(["wall",0,b.p,ti])
 	if post_on:
 		var pd := b.p - post
 		if pd.length_squared() < (post_r+R)*(post_r+R) and pd.length_squared() > 1e-9:
@@ -231,7 +252,7 @@ func _table(b: Ball, dt: float) -> void:
 			elif s[0] == "outL" or s[0] == "outR":
 				var side := 0 if s[0]=="outL" else 1
 				if b.v.y > 0.0:
-					if kick_on[side]: kick_on[side] = false; b.v = Vector2(0,-Tuning.KICK_V); b.kicked = 1.0 if side==0 else -1.0; events.append(["kick",side,b.p,0.0])
+					if kick_on[side]: kick_on[side] = false; b.v = Vector2(0,-Tuning.KICK_V*lspd); b.kicked = 1.0 if side==0 else -1.0; events.append(["kick",side,b.p,0.0])
 					else: events.append(["sensor",s[0],b.p,0.0])
 			else: events.append(["sensor",s[0],b.p,0.0])
 		elif not ins and b.inside.has(s[0]): b.inside.erase(s[0])
@@ -260,10 +281,10 @@ func _ramp(b: Ball, dt: float) -> void:
 	var tg := (path[j+1]-path[j-1]).normalized()
 	b.s = ps[i] + (b.p-path[i]).dot(tg)
 	var sl := (ph[j+1]-ph[j-1])/(ps[j+1]-ps[j-1])
-	b.v += (Vector2(0,Tuning.GRAVITY) - tg*(Tuning.GZ*sl))*dt
+	b.v += (Vector2(0,Tuning.GRAVITY) - tg*(Tuning.GZ*sl))*(grav*dt)
 	b.v *= 1.0 - Tuning.DRAG*dt
 	b.p += b.v*dt
-	if not b.full and b.s > 6.6: b.full = true; events.append(["ramp",0,b.p,0.0])
+	if not b.full and b.s > s_full: b.full = true; events.append(["ramp",0,b.p,0.0])
 	if b.s < -.01 or (i==0 and b.p.y > path[0].y+.02):
 		b.layer = 0; b.p.y = maxf(b.p.y, path[0].y+.03); return
 	if b.s >= ps[ps.size()-1]-.02:

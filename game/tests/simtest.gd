@@ -1,6 +1,6 @@
 extends SceneTree
 func _init():
-	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/layout.json"))
+	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/layout.json" % (OS.get_environment("TABLE") if OS.has_environment("TABLE") else "space")))
 	# 1) launch power sweep
 	for pw in [0.0,.3,.5,.6,.7,.8,.9,1.0]:
 		var s := Sim.new(L); s.add_ball(Vector2(4.39,17.6)); for i in 240: s.step()

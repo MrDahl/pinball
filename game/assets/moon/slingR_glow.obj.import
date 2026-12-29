@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://do3klc0hjj2v8"
+path="res://.godot/imported/slingR_glow.obj-8ab0b81a974a29c3404415de3cfae198.mesh"
+
+[deps]
+
+files=["res://.godot/imported/slingR_glow.obj-8ab0b81a974a29c3404415de3cfae198.mesh"]
+
+source_file="res://assets/moon/slingR_glow.obj"
+dest_files=["res://.godot/imported/slingR_glow.obj-8ab0b81a974a29c3404415de3cfae198.mesh", "res://.godot/imported/slingR_glow.obj-8ab0b81a974a29c3404415de3cfae198.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

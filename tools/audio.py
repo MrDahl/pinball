@@ -14,7 +14,7 @@ def mix(*xs):
     return y
 def save(n,x,v=.8):
     x=x/np.max(np.abs(x))*v; f=min(200,len(x)//4); x[-f:]*=np.linspace(1,0,f)
-    w=wave.open(f'../game/assets/{n}.wav','wb'); w.setparams((1,2,R,0,'NONE','')); w.writeframes((x*32767).astype('<i2').tobytes()); w.close()
+    w=wave.open(f'../game/assets/common/{n}.wav','wb'); w.setparams((1,2,R,0,'NONE','')); w.writeframes((x*32767).astype('<i2').tobytes()); w.close()
 B=((1,1),(2.76,.5),(5.4,.25),(8.9,.1))
 t=T(.09); save('flip',bp(nz(.09),300,2600)*env(t,70)+tone(150,.09,50,f1=70)*1.6,.7)
 t=T(.06); save('flop',bp(nz(.06),200,1500)*env(t,90)+tone(110,.06,70)*.8,.4)
@@ -33,10 +33,15 @@ save('jackpot',mix(*[(i*.06,tone(f,.8,5,B)) for i,f in enumerate((784,988,1175,1
 save('drain',tone(330,.8,4,((1,1),(2,.4)),f1=82),.6)
 save('over',mix(*[(i*.2,tone(f,.8,4,((1,1),(2,.4),(3,.2)))) for i,f in enumerate((523,440,349,262))]),.7)
 save('save',mix((0,tone(440,.25,8,((1,1),(2,.4)),f1=880)),(.14,tone(880,.4,8,B))),.65)
-n=nz(2.0); n=np.r_[n[:0],bp(np.r_[n,n],80,520)[len(n):]]; w=wave.open('../game/assets/roll.wav','wb'); w.setparams((1,2,R,0,'NONE','')); w.writeframes((n/np.abs(n).max()*.6*32767).astype('<i2').tobytes()); w.close()
+n=nz(2.0); n=np.r_[n[:0],bp(np.r_[n,n],80,520)[len(n):]]; w=wave.open('../game/assets/common/roll.wav','wb'); w.setparams((1,2,R,0,'NONE','')); w.writeframes((n/np.abs(n).max()*.6*32767).astype('<i2').tobytes()); w.close()
 
 save('spin',mix((0,bp(nz(.03),1500,7000)*env(T(.03),160)),(0,tone(1500,.05,80)*.6)),.4)
 save('drop',mix((0,tone(180,.16,30,f1=90)*1.2),(0,bp(nz(.06),700,4500)*env(T(.06),80)),(.02,tone(740,.25,14,B)*.5)),.7)
 save('hole',mix((0,tone(700,.7,3,((1,1),(2,.4),(3,.2)),f1=120)),(0,tone(705,.7,3,((1,.7),(2,.3)),f1=124))),.65)
 save('eject',mix((0,tone(140,.35,8,((1,1),(2,.5),(3,.2)),f1=760)),(0,bp(nz(.12),400,3000)*env(T(.12),30))),.7)
 save('star',mix((0,tone(1568,.4,10,B)),(.05,tone(2093,.4,10,B)*.7)),.5)
+
+save('ufo',mix((0,tone(620,.45,4,((1,1),(2,.35)),f1=980)),(.09,tone(940,.45,4,((1,1),(2,.35)),f1=560))),.55)
+save('radio',mix((0,bp(nz(.05),900,3500)*env(T(.05),50)*.5),(.03,tone(2525,.14,3)),(.03,tone(180,.2,20,f1=90)*1.2)),.45)
+save('landed',mix((0,bp(nz(1.1),120,1400)*env(T(1.1),3,.2)*.7),*[(.25+i*.1,tone(f,.8,5,((1,1),(2,.4),(3,.2)))) for i,f in enumerate((392,523,659,784,1047))]),.8)
+save('crash',mix((0,tone(900,.8,3,((1,1),(2,.4)),f1=90)),(.45,bp(nz(.5),90,1800)*env(T(.5),8)*1.6),(.6,tone(523,.5,6,B)*.5),(.7,tone(784,.6,6,B)*.5)),.8)

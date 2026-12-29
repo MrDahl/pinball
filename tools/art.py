@@ -51,6 +51,7 @@ a('<rect x="4.03" y="4.0" width=".8" height="16" fill="#1b2459"/>')
 for i in range(11):
     y=16.6-i*1.05; a(f'<path d="M4.17 {y} L4.39 {y-.24} L4.61 {y}" fill="none" stroke="#ff7a68" stroke-width=".07" stroke-linecap="round" stroke-linejoin="round" opacity="{.95-i*.07}"/>')
 a('</svg>')
+if Y.TID!='space': import art_themes; o=[art_themes.svg()]
 im=Image.open(io.BytesIO(cairosvg.svg2png(''.join(o).encode()))).convert('RGB')
 # baked contact shadow / ambient occlusion
 q=51.2; w,h=512,int(HH*q); mk=Image.new('L',(w,h),0); dr=ImageDraw.Draw(mk)
@@ -63,20 +64,20 @@ for x,y,r in Y.bumpers: dr.ellipse([(x+5-r)*q,(y-r)*q,(x+5+r)*q,(y+r)*q],fill=25
 m=np.asarray(mk)/255.; ao=.55*gaussian_filter(m,5)+.5*gaussian_filter(m,15)+.35*gaussian_filter(m,38)
 mul=np.clip(1.06-ao*.85,.22,1); mul=np.asarray(Image.fromarray((mul*255).astype('uint8')).resize(im.size,Image.BICUBIC))/255.
 arr=np.asarray(im)/255.; tint=np.array([.78,.8,1.0]); arr=arr*(mul[...,None]**np.array([1.1,1.05,.9]))
-Image.fromarray((np.clip(arr,0,1)*255).astype('uint8')).save('../game/assets/playfield.png')
+Image.fromarray((np.clip(arr,0,1)*255).astype('uint8')).save(f'../game/assets/{Y.TID}/playfield.png')
 y,x=np.mgrid[-1:1:256j,-1:1:256j]; r=np.hypot(x,y); th=np.arctan2(y,x); w=.5+.5*np.cos(3*th+7*r); w=w**1.6*np.clip(r*1.5,0,1)
 c0=np.array([.06,.03,.18]); c1=np.array([.72,.50,1.0]); c2=np.array([.25,.88,.85]); mx=c1*(1-r[...,None].clip(0,1))+c2*r[...,None].clip(0,1)
 col=c0+(mx-c0)*w[...,None]; al=np.clip((1-r)/.04,0,1)
-Image.fromarray((np.dstack([np.clip(col,0,1),al])*255).astype('uint8')).save('../game/assets/swirl.png')
+Image.fromarray((np.dstack([np.clip(col,0,1),al])*255).astype('uint8')).save('../game/assets/common/swirl.png')
 # halo sprite, studio environment for ball reflections
 y,x=np.mgrid[-1:1:128j,-1:1:128j]; r=np.hypot(x,y); g=np.clip(1-r,0,1)**2.2
-Image.fromarray(np.dstack([np.full((128,128,3),255,'uint8'),(g*255).astype('uint8')])).save('../game/assets/halo.png')
+Image.fromarray(np.dstack([np.full((128,128,3),255,'uint8'),(g*255).astype('uint8')])).save('../game/assets/common/halo.png')
 W,H=512,256; e=np.zeros((H,W,3)); t=np.linspace(0,1,H)[:,None,None]
 e[:]=np.array([.62,.64,.86])*(1-t)+np.array([.10,.09,.25])*t
 yy,xx=np.mgrid[0:H,0:W]
 for cx,cy,sx,sy,v in((120,45,44,20,1.),(330,60,60,14,.9),(230,20,30,10,.8)): e+= (np.exp(-(((xx-cx)/sx)**6+((yy-cy)/sy)**6))*v)[...,None]
 e+= (np.exp(-((yy-128)/9.)**2)*-.25)[...,None]
-Image.fromarray((np.clip(e,0,1)*255).astype('uint8')).save('../game/assets/studio.png')
+Image.fromarray((np.clip(e,0,1)*255).astype('uint8')).save('../game/assets/common/studio.png')
 ic=cairosvg.svg2png(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" width="432" height="432"><rect width="432" height="432" fill="#2a2f7d"/><circle cx="216" cy="330" r="190" fill="#4a3798"/><circle cx="216" cy="360" r="150" fill="#6a4cb4"/>
 <g transform="rotate(-20 216 190)"><path d="M100 190 A150 42 0 0 1 332 190" fill="none" stroke="#ffd7a0" stroke-width="12"/><circle cx="216" cy="190" r="66" fill="#e8edf6"/><circle cx="196" cy="168" r="22" fill="#fff"/><path d="M160 226 A66 66 0 0 0 281 200 A80 80 0 0 1 160 226Z" fill="#9aa6c8"/><path d="M100 190 A150 42 0 0 0 332 190" fill="none" stroke="#ff6b5e" stroke-width="16" stroke-linecap="round"/></g>
 <g stroke-linecap="round" stroke-width="30"><path d="M118 292 L190 326" stroke="#ef5a55"/><path d="M314 292 L242 326" stroke="#ef5a55"/></g><g stroke-linecap="round" stroke-width="14"><path d="M118 292 L190 326" stroke="#f6e3c5"/><path d="M314 292 L242 326" stroke="#f6e3c5"/></g></svg>'''.encode())
@@ -91,4 +92,4 @@ band=(np.exp(-((y-.42+.25*x*x)/.13)**2)*.75)[...,None]; c=c*(1-band)+low*band
 c=c+(np.exp(-((y-.72)/.13)**2)*.22)[...,None]*np.array([.9,.7,1.2])
 e=sm(.86,1.,r)[...,None]; c=c*(1-e*.55)+np.array([.3,.3,.55])*e*.55
 h=(np.exp(-(((x+.34)/.24)**2+((y+.42)/.17)**2)**2))[...,None]; c=c*(1-h)+h
-Image.fromarray((np.clip(c,0,1)*255).astype('uint8')).save('../game/assets/chrome.png')
+Image.fromarray((np.clip(c,0,1)*255).astype('uint8')).save('../game/assets/common/chrome.png')

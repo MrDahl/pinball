@@ -1,6 +1,6 @@
 extends SceneTree
 func _init():
-	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/layout.json"))
+	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/layout.json" % (OS.get_environment("TABLE") if OS.has_environment("TABLE") else "space")))
 	for sd in 2:
 		var top := 0.0; var r := {}
 		for k in 100:

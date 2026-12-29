@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://73tmqg1namsk"
+path="res://.godot/imported/hole.obj-a9393d4daa60dfd8ec8c0a2ea6465a52.mesh"
+
+[deps]
+
+files=["res://.godot/imported/hole.obj-a9393d4daa60dfd8ec8c0a2ea6465a52.mesh"]
+
+source_file="res://assets/space/hole.obj"
+dest_files=["res://.godot/imported/hole.obj-a9393d4daa60dfd8ec8c0a2ea6465a52.mesh", "res://.godot/imported/hole.obj-a9393d4daa60dfd8ec8c0a2ea6465a52.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

@@ -15,35 +15,44 @@ var hud: Control; var l_score: Label; var l_mult: Label; var l_info: Label; var 
 var title_f: Font; var text_f: Font; var hud_h := 260.0; var cam0 := Vector3.ZERO
 var mission := 0; var m_prog := 0; var m_done := 0; var m_total := 0; var orb_side := [false,false]; var storm := 0.0
 var safe_test := -1.0          # tests fake the camera cut-out with this
-const MISS := [["Reaktorladning","Ram bumperne",15],["Hyperdrive","Skyd rampen",2],["Signallås","Ram de tre gule mål",3],["Stjernestøv","Rul over stjernerne",5],["Kredsløbssekvens","Skyd begge blå baner",2],["Meteorregn","Vælt meteorerne",3],["Ormehul","Rejs gennem ormehullet",2],["Turbine","Drej snurrerne",25],["Solstorm","",30]]
-enum {M_BUMP, M_RAMP, M_BANK, M_STAR, M_ORBIT, M_DROP, M_HOLE, M_SPIN, M_STORM}
+var MISS: Array = Tables.ALL[0].missions; var mk := 0      # mk = kind of the current mission
+var tb := 0; var T: Dictionary = Tables.ALL[0]; var tops := {}; var env: Environment; var toy_t := 0.0
 const RANKS := ["Raketlærling","Raketsvend","Raketmester","Planetmester","Solmester","Galaksemester"]
 const TEMPO_NAMES := ["rolig","normal","hurtig"]
 var tempo := 1; var stars := [false,false,false,false,false]; var star_save := true; var post_t := 0.0; var drop_t := 0.0; var holes := 0; var spins := 0
 const SAVE := "user://kredsloeb.cfg"
 
 func _ready() -> void:
-	L = JSON.parse_string(FileAccess.get_file_as_string("res://assets/layout.json"))
-	title_f = load("res://assets/title.woff2"); text_f = load("res://assets/text.woff2")
-	sfx = Sfx.new(); add_child(sfx); _load(); sim = Sim.new(L); view = TableView.new(); add_child(view); view.build(L)
-	var env := Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color("21183f")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color("a9a4ea"); env.ambient_light_energy = .42
-	var sky := Sky.new(); var pan := PanoramaSkyMaterial.new(); pan.panorama = load("res://assets/studio.png"); sky.sky_material = pan; env.sky = sky; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	title_f = load("res://assets/common/title.woff2"); text_f = load("res://assets/common/text.woff2")
+	sfx = Sfx.new(); add_child(sfx); _load(); env = Environment.new(); env.background_mode = Environment.BG_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_energy = .42
+	var sky := Sky.new(); var pan := PanoramaSkyMaterial.new(); pan.panorama = load("res://assets/common/studio.png"); sky.sky_material = pan; env.sky = sky; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
-	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-58,38,0); sun.light_color = Color("ffeedd"); sun.light_energy = .62; sun.shadow_enabled = true
+	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-58,38,0); sun.light_energy = .62; sun.shadow_enabled = true
 	sun.shadow_blur = 1.6; sun.shadow_opacity = .72; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.shadow_bias = .04; sun.shadow_normal_bias = 1.0; add_child(sun)
 	cam = Camera3D.new(); cam.fov = 24; cam.near = 5; add_child(cam)
-	_build_hud(); get_viewport().size_changed.connect(_fit); _fit(); _menu()
+	set_table(tb); _build_hud(); get_viewport().size_changed.connect(_fit); _fit(); _menu()
 
+## Swaps the whole table: geometry, look, missions and high scores.
+func set_table(i: int) -> void:
+	tb = posmod(i,Tables.ALL.size()); T = Tables.ALL[tb]; MISS = T.missions; mk = MISS[0][0]; mission = 0
+	L = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/layout.json" % T.id)); sim = Sim.new(L)
+	if view: view.queue_free()
+	view = TableView.new(); add_child(view); view.build(L,T)
+	env.background_color = Color(T.bg); env.ambient_light_color = Color(T.ambient); sun.light_color = Color(T.sun)
+	top = tops.get(T.id,[]); best = top[0] if top.size()>0 else 0
 func _load() -> void:
 	var c := ConfigFile.new()
 	if c.load(SAVE) != OK: return
-	var t = c.get_value("s","top",[]); if t is Array: top = t.filter(func(x): return x is int)
-	best = top[0] if top.size()>0 else 0
+	for q in Tables.ALL:
+		var t = c.get_value("s","top" if q.id == "space" else "top_"+q.id,[]); tops[q.id] = t.filter(func(x): return x is int) if t is Array else []
+	tb = clampi(int(c.get_value("s","table",0)),0,Tables.ALL.size()-1)
 	sfx.sound = bool(c.get_value("s","sound",true)); sfx.haptic = bool(c.get_value("s","haptic",true)); shake_on = bool(c.get_value("s","fx",true)); tempo = clampi(int(c.get_value("s","tempo",1)),0,2); seen_help = bool(c.get_value("s","help",false))
 func _store() -> void:
-	var c := ConfigFile.new(); c.set_value("s","top",top); c.set_value("s","sound",sfx.sound); c.set_value("s","haptic",sfx.haptic); c.set_value("s","fx",shake_on); c.set_value("s","tempo",tempo); c.set_value("s","help",seen_help); c.save(SAVE)
+	var c := ConfigFile.new(); tops[T.id] = top
+	for q in Tables.ALL: c.set_value("s","top" if q.id == "space" else "top_"+q.id,tops.get(q.id,[]))
+	c.set_value("s","table",tb); c.set_value("s","sound",sfx.sound); c.set_value("s","haptic",sfx.haptic); c.set_value("s","fx",shake_on); c.set_value("s","tempo",tempo); c.set_value("s","help",seen_help); c.save(SAVE)
 
 # ---------- camera : fits the table between HUD and screen bottom on any portrait ratio
 func _fit() -> void:
@@ -111,15 +120,21 @@ func fmt(n: int) -> String:
 func _menu() -> void:
 	state = MENU; hud.visible = false; hint.visible = false; l_big.modulate.a = 0; sim.balls.clear(); queue.clear(); wait_t = -1; sfx.rolling(0)
 	var v := _sheet(.5); var t := _mid(_lab(v,"KREDSLØB",158,Color("fff1d6"),title_f)); t.add_theme_color_override("font_shadow_color",Color("ef5a55")); t.add_theme_constant_override("shadow_offset_x",0); t.add_theme_constant_override("shadow_offset_y",10)
-	_mid(_lab(v,("Rekord  "+fmt(best)) if best>0 else "Rumflipper for to tommelfingre",44,Color("8ff0e4"))); _gap(v,60)
+	_gap(v,20); var h := HBoxContainer.new(); h.add_theme_constant_override("separation",20); v.add_child(h)
+	var flip := func(d: int): set_table(tb+d); _store(); _menu()
+	var p := _btn(h,"<",flip.bind(-1)); p.custom_minimum_size = Vector2(130,200)
+	var mid := VBoxContainer.new(); mid.custom_minimum_size.x = 460; mid.alignment = BoxContainer.ALIGNMENT_CENTER; mid.add_theme_constant_override("separation",0); h.add_child(mid)
+	_mid(_lab(mid,T.name,92,Color("ffc94d"),title_f)); _mid(_lab(mid,T.tag,34)); _mid(_lab(mid,("Rekord  "+fmt(best)) if best>0 else "Ikke spillet endnu",40,Color("8ff0e4")))
+	for l in mid.get_children(): l.add_theme_color_override("font_outline_color",Color("1b1236")); l.add_theme_constant_override("outline_size",16)
+	var nx := _btn(h,">",flip.bind(1)); nx.custom_minimum_size = Vector2(130,200); _gap(v,20)
 	_btn(v,"Spil",func(): if seen_help: _new_game() else: _help(true),true); _btn(v,"Bedste resultater",_scores); _btn(v,"Sådan spiller du",_help.bind(false)); _btn(v,"Indstillinger",_settings.bind(_menu))
 func _help(start: bool) -> void:
 	var v := _sheet(.86); _mid(_lab(v,"Sådan spiller du",76,Color("fff1d6"),title_f)); _gap(v,10)
-	for q in [["Flippere","Hold venstre eller højre side af skærmen nede."],["Affyring","Træk ned i højre side og slip. Trækket styrer, hvilken bane du rammer."],["Missioner","Følg linjen under pointtallet og de blinkende lys. Fire missioner giver en ekstra kugle."],["Multikugle","Ram de tre gule mål, og skyd så op ad den lilla rampe."],["Multiplikator","Tænd de tre baner i toppen. Flipperne flytter lysene."],["Udforsk","Ormehullerne hænger sammen. Vælt de tre meteorer, og midterpælen rejser sig. Saml alle fem stjerner for ny kugleredning, én gang pr. kugle."],["Redning","Pilene i yderbanerne skyder kuglen op igen, én gang hver."],["Pause","Tryk på pointtallet, eller brug telefonens tilbage-knap."]]:
+	for q in [["Flippere","Hold venstre eller højre side af skærmen nede."],["Affyring","Træk ned i højre side og slip. Trækket styrer, hvilken bane du rammer."],["Missioner","Følg linjen under pointtallet og de blinkende lys. Fire missioner giver en ekstra kugle."],["Multikugle","Ram de tre gule mål, og skyd så op ad rampen."],["Multiplikator","Tænd de tre baner i toppen. Flipperne flytter lysene."],["Udforsk","De to huller hænger sammen. Vælt de tre faldmål, og midterpælen rejser sig. Rul over alle fem stjerner eller sten for ny kugleredning."],["Redning","Pilene i yderbanerne skyder kuglen op igen, én gang hver."],["Pause","Tryk på pointtallet, eller brug telefonens tilbage-knap."]]:
 		var b := VBoxContainer.new(); b.add_theme_constant_override("separation",2); v.add_child(b); _lab(b,q[0],46,Color("ffc94d"),title_f); var l := _lab(b,q[1],40); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 760
 	_gap(v,14); _btn(v,"Start" if start else "Tilbage",func(): seen_help = true; _store(); if start: _new_game() else: _menu(),true)
 func _scores() -> void:
-	var v := _sheet(.86); _mid(_lab(v,"Bedste resultater",76,Color("fff1d6"),title_f)); _gap(v,10)
+	var v := _sheet(.86); _mid(_lab(v,"Bedst på "+T.name if tb != 0 else "Bedst i rummet",76,Color("fff1d6"),title_f)); _gap(v,10)
 	if top.is_empty(): _mid(_lab(v,"Ingen endnu. Tag et spil!",44))
 	for i in top.size():
 		var h := HBoxContainer.new(); v.add_child(h); var a := _lab(h,"%d."%(i+1),52,Color("8ff0e4"),title_f); a.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _lab(h,fmt(top[i]),52,Color("ffc94d") if i==0 else Color("fff1d6"),title_f)
@@ -141,14 +156,14 @@ func _game_over() -> void:
 	var rec := score > best and score > 0; top.append(score); top.sort(); top.reverse(); top = top.filter(func(x): return x>0).slice(0,10); best = top[0] if top.size()>0 else 0; _store()
 	var v := _sheet(.8); _mid(_lab(v,"Ny rekord!" if rec else "Spillet er slut",84,Color("ffc94d") if rec else Color("fff1d6"),title_f)); _mid(_lab(v,fmt(score),150,Color("fff1d6"),title_f))
 	if not rec: _mid(_lab(v,"Rekord  "+fmt(best),46,Color("8ff0e4")))
-	_gap(v,6); _mid(_lab(v,"Missioner %d     Ramper %d     Kredsløb %d\nBumperslag %d     Jackpots %d     Combo %d" % [m_total,ramps,orbits,bumps,jackpots,best_combo],40,Color("cfc6f5"))); _mid(_lab(v,"Rang: "+_rank(),50,Color("ffc94d"),title_f)); _gap(v,20)
+	_gap(v,6); _mid(_lab(v,"Missioner %d     Ramper %d     Baner %d\nBumperslag %d     Jackpots %d     Combo %d" % [m_total,ramps,orbits,bumps,jackpots,best_combo],40,Color("cfc6f5"))); _mid(_lab(v,"Rang: "+_rank(),50,Color("ffc94d"),title_f)); _gap(v,20)
 	_btn(v,"Spil igen",_new_game,true); _btn(v,"Hovedmenu",_menu)
 	if rec: sfx.play("jackpot",-3,0)
 
 # ---------- rules
 func _new_game() -> void:
 	_clear_ui(); state = PLAY; hud.visible = true; score = 0; shown = 0; balls_left = 3; ball_no = 1; mult = 1; ramp_lit = false; multiball = false; core = 0; extra_given = false
-	ramps = 0; orbits = 0; jackpots = 0; bumps = 0; best_combo = 0; mission = 0; m_prog = 0; m_done = 0; m_total = 0; orb_side = [false,false]; storm = 0; bank = [false,false,false]; stars = [false,false,false,false,false]; post_t = 0; drop_t = 0; holes = 0; spins = 0; sim.drop_down = [false,false,false]; sim.post_on = false; sim.spin_w = [0.0,0.0]; sim.balls.clear(); sim.events.clear(); queue.clear(); wait_t = -1; acc = 0; _release_all(); _next_ball()
+	ramps = 0; orbits = 0; jackpots = 0; bumps = 0; best_combo = 0; mission = 0; mk = MISS[0][0]; toy_t = 0; sim.toy_hits = 0; sim.toy_on = sim.toy != ""; sim.hole_open_at = 0; m_prog = 0; m_done = 0; m_total = 0; orb_side = [false,false]; storm = 0; bank = [false,false,false]; stars = [false,false,false,false,false]; post_t = 0; drop_t = 0; holes = 0; spins = 0; sim.drop_down = [false,false,false]; sim.post_on = false; sim.spin_w = [0.0,0.0]; sim.balls.clear(); sim.events.clear(); queue.clear(); wait_t = -1; acc = 0; _release_all(); _next_ball()
 func _next_ball() -> void:
 	lanes = [false,false,false]; sim.kick_on = [true,true]; combo = 0; star_save = true; save_t = 0; save_armed = true; sim.pull = 0; sim.add_ball(Vector2(4.39,17.4)); _info("Kugle %d" % ball_no)
 func _info(s: String) -> void: l_info.text = s; l_info.modulate.a = 1; l_info.set_meta("t",2.2)
@@ -159,14 +174,14 @@ func _add(n: int) -> int:
 	if not extra_given and score >= Tuning.EXTRA_BALL_AT: extra_given = true; balls_left += 1; _big("Ekstra kugle!"); sfx.play("bonus")
 	return g
 func _mission_text() -> String:
-	if mission == M_STORM: return "Solstorm!  Alt ×3 i %d s" % ceili(storm)
-	return "%s  %d/%d" % [MISS[mission][1],m_prog,MISS[mission][2]]
+	if mk == Tables.STORM: return "%s!  Alt ×3 i %d s" % [T.storm,ceili(storm)]
+	return "%s  %d/%d" % [MISS[mission][2],m_prog,MISS[mission][3]]
 func _advance(kind: int) -> void:
-	if mission != kind or kind == M_STORM: return
+	if mk != kind or kind == Tables.STORM: return
 	m_prog += 1
-	if m_prog >= MISS[mission][2]: _mission_done()
+	if m_prog >= MISS[mission][3]: _mission_done()
 func _mission_done() -> void:
-	var nm: String = MISS[mission][0]; var old := _rank(); storm = 0; m_done += 1; m_total += 1; sim.kick_on = [true,true]
+	var nm: String = MISS[mission][1]; var old := _rank(); storm = 0; m_done += 1; m_total += 1; sim.kick_on = [true,true]
 	var g := _add(Tuning.MISSION); view.burst(Vector2(L.cx,12.75),Color("ffc94d"),50); sfx.play("bonus",0,0); sfx.buzz(80,.8,true); shake = .2
 	if m_done >= MISS.size():
 		m_done = 0; _add(Tuning.ALL_MISSIONS); balls_left += 1; _big("Alle missioner!\nEkstra kugle"); sfx.play("jackpot",0,0)
@@ -176,18 +191,19 @@ func _mission_done() -> void:
 	_set_mission((mission+1)%MISS.size())
 	for k in 9: view.flash("mult%d"%k,.8)
 func _set_mission(k: int) -> void:
-	mission = k; m_prog = 0; orb_side = [false,false]
+	mission = k; mk = MISS[k][0]; m_prog = 0; orb_side = [false,false]
 	# a new mission always starts from a clean set of things to hit
-	if k == M_BANK: bank = [false,false,false]
-	elif k == M_STAR: stars = [false,false,false,false,false]
-	elif k == M_HOLE: sim.hole_open_at = 0.0
-	elif k == M_DROP and drop_t <= 0: drop_t = .6
-	elif k == M_STORM: storm = 30.0; _info("Solstorm! Alt giver ×3")
+	if mk == Tables.BANK: bank = [false,false,false]
+	elif mk == Tables.STAR: stars = [false,false,false,false,false]
+	elif mk == Tables.HOLE: sim.hole_open_at = 0.0
+	elif mk == Tables.TOY: toy_t = 0; sim.toy_hits = 0; sim.toy_on = true
+	elif mk == Tables.DROP and drop_t <= 0: drop_t = .6
+	elif mk == Tables.STORM: storm = 30.0; _info(T.storm+"! Alt giver ×3")
 ## Violet target: swap to another mission. Solar Storm has to be earned, so it is skipped over.
 func _skip_mission() -> void:
 	_add(Tuning.PTS.target)
-	if mission == M_STORM or multiball: return
-	_set_mission((mission+1)%M_STORM); _info("Ny mission: "+MISS[mission][0])
+	if mk == Tables.STORM or multiball: return
+	_set_mission((mission+1)%(MISS.size()-1)); _info("Ny mission: "+MISS[mission][1])
 func _shot() -> int:
 	combo = combo+1 if combo_t > 0 else 1; combo_t = Tuning.COMBO_T; best_combo = maxi(best_combo,combo); return combo
 func _events() -> void:
@@ -198,7 +214,7 @@ func _events() -> void:
 			"wall": if e[3] > 4.0: sfx.play("wall",lerpf(-22,-6,clampf(e[3]/25,0,1)),.12)
 			"flipball": sfx.play("wall",lerpf(-20,-8,clampf(e[3]/30,0,1)),.1)
 			"bump":
-				var i: int = e[1]; view.hit("bump%d"%i); sfx.play("bump" if i<3 else "mini",-3,.07); sfx.buzz(14,.35); bumps += 1; _add(P.bump if i<3 else P.mini); _advance(M_BUMP); core += 1; view.flash("core",.12)
+				var i: int = e[1]; view.hit("bump%d"%i); sfx.play("bump" if i<3 else "mini",-3,.07); sfx.buzz(14,.35); bumps += 1; _add(P.bump if i<3 else P.mini); _advance(Tables.BUMP); core += 1; view.flash("core",.12)
 				if core >= 25: core = 0; var g := _add(P.core*10); _info("Reaktor opladet  +"+fmt(g)); sfx.play("bonus",-3); view.flash("core",1.0); view.burst(Vector2(L.cx,12.75),Color("3fe0d0"))
 			"sling": view.hit("sling%d"%e[1]); sfx.play("sling",-5,.07); sfx.buzz(12,.3); _add(P.sling)
 			"target": _target(e[1],pos)
@@ -207,19 +223,20 @@ func _events() -> void:
 			"ramp":
 				ramps += 1; var c := _shot(); var g := _add(P.ramp*c); sfx.play("ramp",-3,.02); sfx.buzz(25,.5); for k in 3: view.flash("ramp%d"%k,.7)
 				_info(("Rampe  +" if c<2 else "Combo ×%d  +"%c)+fmt(g))
-				_advance(M_RAMP)
+				_advance(Tables.RAMP)
 				if ramp_lit and not multiball: _start_multi()
 			"orbit":
 				orbits += 1; var c := _shot(); var g := _add(P.orbit*c); sfx.play("orbit",-3,.02); sfx.buzz(25,.5); for k in 3: view.flash("orbL%d"%k,.7); view.flash("orbR%d"%k,.7)
-				_info(("Kredsløb  +" if c<2 else "Combo ×%d  +"%c)+fmt(g))
-				if mission == M_ORBIT and not orb_side[e[1]]: orb_side[e[1]] = true; _advance(M_ORBIT)
+				_info((T.orbit+"  +" if c<2 else "Combo ×%d  +"%c)+fmt(g))
+				if mk == Tables.ORBIT and not orb_side[e[1]]: orb_side[e[1]] = true; _advance(Tables.ORBIT)
 			"kick":
 				var sd: int = e[1]; _add(P.outlane); view.flash("outL" if sd==0 else "outR",.8); view.burst(pos,Color("ff8a5c"),16); sfx.play("save",-2,0); sfx.buzz(45,.8,true); _info("Skudt op igen!")
+			"toy": _toy(e[1],pos)
 			"drop": _drop(e[1],pos)
 			"hole":
-				holes += 1; var c := _shot(); var g := _add(P.hole*c); view.hit("hole%d"%e[1]); sfx.play("hole",-2,.03); sfx.buzz(60,.5,true); _info(("Ormehul  +" if c<2 else "Combo ×%d  +"%c)+fmt(g)); _advance(M_HOLE)
+				holes += 1; var c := _shot(); var g := _add(P.hole*c); view.hit("hole%d"%e[1]); sfx.play("hole",-2,.03); sfx.buzz(60,.5,true); _info((T.hole+"  +" if c<2 else "Combo ×%d  +"%c)+fmt(g)); _advance(Tables.HOLE)
 			"eject": view.hit("hole%d"%e[1]); view.burst(pos,Color("b48cff"),18); sfx.play("eject",-3,.04); sfx.buzz(35,.7,true)
-			"spin": spins += 1; sfx.play("spin",-7,.08); _add(P.spin); _advance(M_SPIN)
+			"spin": spins += 1; sfx.play("spin",-7,.08); _add(P.spin); _advance(Tables.SPIN)
 			"post": sfx.play("wall",-6,.05); sfx.buzz(18,.4)
 			"drain": _drain()
 	sim.events.clear()
@@ -232,7 +249,7 @@ func _target(i: int, pos: Vector2) -> void:
 		return
 	sfx.play("target",-3,.02)
 	if bank[i]: _add(Tuning.PTS.target/5); return
-	bank[i] = true; _add(Tuning.PTS.target); view.flash("tgt%d"%i); _advance(M_BANK)
+	bank[i] = true; _add(Tuning.PTS.target); view.flash("tgt%d"%i); _advance(Tables.BANK)
 	if bank.all(func(x): return x):
 		var g := _add(Tuning.PTS.bank); bank = [false,false,false]; for k in 3: view.flash("tgt%d"%k,1.2)
 		sfx.play("bonus",-2,0); view.burst(pos,Color("ffc94d"))
@@ -249,10 +266,19 @@ func _sensor(id: String, pos: Vector2) -> void:
 	elif id.begins_with("star"): _star(int(id.right(1)),pos)
 	elif id == "inL" or id == "inR": sfx.play("lane",-12,.02); _add(Tuning.PTS.inlane); view.flash(id,.3)
 	else: _add(Tuning.PTS.outlane)
+## Moon: every hit pushes the lander one step closer to its pad. Mars: three hits bring the saucer down.
+func _toy(n: int, pos: Vector2) -> void:
+	view.hit("toy"); sfx.buzz(40,.7); _add(Tuning.PTS.toy); sfx.play("ufo" if sim.toy == "ufo" else "radio",-3,.05); view.burst(pos,Color("c4f04a") if sim.toy == "ufo" else Color("ffb35c"),12)
+	_info("%s ramt  %d/%d" % [T.toy,n,sim.toy_goal])
+	if n >= sim.toy_goal:
+		var g := _add(Tuning.PTS.toy_done); toy_t = Tuning.TOY_REST; shake = .2
+		if sim.toy == "ufo": sim.toy_on = false; sfx.play("crash",0,0); view.burst(sim.toy_p,Color("7dff8a"),44); _info("UFO skudt ned  +"+fmt(g))
+		else: sfx.play("landed",0,0); view.burst(sim.toy_pts[sim.toy_goal],Color("e8f0ff"),44); _info("Landet på Månen!  +"+fmt(g))
+	_advance(Tables.TOY)
 func _star(k: int, pos: Vector2) -> void:
 	view.flash("star%d"%k,.25)
 	if stars[k]: _add(10); return
-	stars[k] = true; _add(Tuning.PTS.star); sfx.play("star",-5,.03); _advance(M_STAR)
+	stars[k] = true; _add(Tuning.PTS.star); sfx.play("star",-5,.03); _advance(Tables.STAR)
 	if stars.all(func(x): return x):
 		stars = [false,false,false,false,false]; for q in 5: view.flash("star%d"%q,1.0)
 		var g := _add(Tuning.PTS.stars); 
@@ -260,7 +286,7 @@ func _star(k: int, pos: Vector2) -> void:
 		else: _info("Alle stjerner  +"+fmt(g))
 		sfx.play("save",-1,0); view.burst(pos,Color("fff1d6"))
 func _drop(k: int, pos: Vector2) -> void:
-	_add(Tuning.PTS.drop); sfx.play("drop",-2,.05); sfx.buzz(25,.55); view.burst(pos,Color("ff8a5c"),10); _advance(M_DROP)
+	_add(Tuning.PTS.drop); sfx.play("drop",-2,.05); sfx.buzz(25,.55); view.burst(pos,Color("ff8a5c"),10); _advance(Tables.DROP)
 	if sim.drop_down.all(func(x): return x):
 		var g := _add(Tuning.PTS.drops); drop_t = 2.0; post_t = Tuning.POST_TIME; sim.post_on = true; _info("Midterpæl oppe  +"+fmt(g)); sfx.play("bonus",-2,0)
 func _rank() -> String: return RANKS[mini(m_total/2,RANKS.size()-1)]
@@ -354,9 +380,12 @@ func _process(dt: float) -> void:
 		if post_t > 0 and not held:
 			post_t -= dt
 			if post_t <= 0: sim.post_on = false; sfx.play("flop",-4)
+		if toy_t > 0:
+			toy_t -= dt
+			if toy_t <= 0: sim.toy_hits = 0; sim.toy_on = true
 		for i in queue.size(): queue[i] -= dt
 		if not queue.is_empty() and queue[0] <= 0 and not held:
-			queue.pop_front(); var b := sim.add_ball(Vector2(4.39,17.5)); b.v = Vector2(0,-randf_range(25.3,26.6)); sfx.play("launch",-5)
+			queue.pop_front(); var b := sim.add_ball(Vector2(4.39,17.5)); b.v = Vector2(0,-randf_range(25.3,26.6)*sim.lspd); sfx.play("launch",-5)
 		if wait_t > 0:
 			wait_t -= dt
 			if wait_t <= 0:
@@ -370,7 +399,7 @@ func _process(dt: float) -> void:
 	for i in dots.size(): dots[i].visible = i < balls_left
 	var it: float = l_info.get_meta("t",0.0) - dt; l_info.set_meta("t",it)
 	if it < 0 and state == PLAY: l_info.text = _mission_text() if not multiball else "Jackpot: ram det røde mål"
-	l_info.add_theme_color_override("font_color",Color("a5f7ec") if it >= 0 else (Color("ffd166") if storm > 0 or multiball else Color("f3d9e4")))
+	l_info.add_theme_color_override("font_color",Color("a5f7ec") if it >= 0 else (Color(T.storm_col) if storm > 0 or multiball else Color("f3d9e4")))
 	shake = maxf(0,shake-dt); cam.position = cam0 + (Vector3(randf_range(-1,1),0,randf_range(-1,1))*shake*.14 if shake_on else Vector3.ZERO)
 func _lights() -> void:
 	var v := view; var c := v.clock
@@ -381,15 +410,15 @@ func _lights() -> void:
 		return
 	for k in 3:
 		v.lamp("lane%d"%k,1.0 if lanes[k] else 0.0)
-		var ym := mission == M_BANK; v.lamp("tgt%d"%k,1.0 if bank[k] else (1.0 if ym else .3),0.0 if bank[k] else (2.0 if ym else 1.0)); v.target_light(k,.9 if bank[k] else (.5+.4*sin(c*12) if ym else .2))
-		var ch := maxf(0,sin(c*7+k*1.1)); var hot := ramp_lit or mission == M_RAMP
+		var ym := mk == Tables.BANK; v.lamp("tgt%d"%k,1.0 if bank[k] else (1.0 if ym else .3),0.0 if bank[k] else (2.0 if ym else 1.0)); v.target_light(k,.9 if bank[k] else (.5+.4*sin(c*12) if ym else .2))
+		var ch := maxf(0,sin(c*7+k*1.1)); var hot := ramp_lit or mk == Tables.RAMP
 		v.lamp("ramp%d"%k,ch if hot else .12)
-		v.lamp("orbL%d"%k,maxf(0,sin(c*7+k*1.1)) if (mission == M_SPIN or mission == M_ORBIT and not orb_side[0]) else .12); v.lamp("orbR%d"%k,ch if (mission == M_SPIN or mission == M_ORBIT and not orb_side[1]) else .12)
+		v.lamp("orbL%d"%k,maxf(0,sin(c*7+k*1.1)) if (mk == Tables.SPIN or mk == Tables.ORBIT and not orb_side[0]) else .12); v.lamp("orbR%d"%k,ch if (mk == Tables.SPIN or mk == Tables.ORBIT and not orb_side[1]) else .12)
 	for k in 2: v.lamp("jack%d"%k,1.0 if multiball else .05,2.5 if multiball else 0.0)
 	v.target_light(3,(.9+.8*sin(c*14)) if multiball else .15); v.target_light(4,.3); v.lamp("miss",.35)
-	v.hot_bumpers = mission == M_BUMP or storm > 0; v.hot_holes = mission == M_HOLE; sim.hole_rest = Tuning.HOLE_REST_MISSION if mission == M_HOLE else Tuning.HOLE_REST
-	for k in 5: v.lamp("star%d"%k,1.0 if stars[k] else (.75 if mission == M_STAR else .1),0.0 if stars[k] or mission != M_STAR else 1.5)
-	for k in 3: v.lamp("drop%d"%k,1.0 if sim.drop_down[k] else (.9 if mission == M_DROP else .1),0.0 if sim.drop_down[k] or mission != M_DROP else 2.0)
+	v.hot_bumpers = mk == Tables.BUMP or storm > 0; v.hot_holes = mk == Tables.HOLE; sim.hole_rest = Tuning.HOLE_REST_MISSION if mk == Tables.HOLE else Tuning.HOLE_REST
+	for k in 5: v.lamp("star%d"%k,1.0 if stars[k] else (.75 if mk == Tables.STAR else .1),0.0 if stars[k] or mk != Tables.STAR else 1.5)
+	for k in 3: v.lamp("drop%d"%k,1.0 if sim.drop_down[k] else (.9 if mk == Tables.DROP else .1),0.0 if sim.drop_down[k] or mk != Tables.DROP else 2.0)
 	for k in 9: v.lamp("mult%d"%k,1.0 if k <= m_done else 0.0,1.0 if k == m_done else 0.0)
 	v.lamp("core",.25+.75*core/25.0); v.lamp("save",1.0 if save_t>0 or save_armed else 0.0,0.0 if save_armed or save_t>3 else 3.0)
 	v.lamp("inL",.35); v.lamp("inR",.35); v.lamp("outL",1.0 if sim.kick_on[0] else 0.0); v.lamp("outR",1.0 if sim.kick_on[1] else 0.0)
